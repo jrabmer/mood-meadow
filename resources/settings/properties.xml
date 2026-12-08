@@ -1,0 +1,6 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- Index into the bundled pictures (see source/PictureList.mc). -->
+    <property id="ImageIndex" type="number">0</property>
+    <!-- 0 = fixed picture, 1 = change picture by time of day. -->
+    <property id="ImageMode" type="number">0</property>
+</properties>

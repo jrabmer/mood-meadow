@@ -1,3 +1,8 @@
 <strings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
     <string id="AppName">PictureFace</string>
+
+    <string id="ImageModeTitle">Picture mode</string>
+    <string id="ImageModeFixed">Always the selected picture</string>
+    <string id="ImageModeTimeOfDay">Change by time of day</string>
+    <string id="ImageIndexTitle">Picture</string>
 </strings>

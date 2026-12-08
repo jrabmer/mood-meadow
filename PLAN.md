@@ -140,3 +140,21 @@ Design a compact format based on the limits found in 2.0. Starting proposal:
 - `build.sh` runs `monkeyc -d fr165 -f monkey.jungle -o bin/PictureFace.prg -y <key>`. Key path is set with `CIQ_KEY`, compiler path with `MONKEYC`.
 - **Not verified yet:** the template hasn't been built or run. The cloud dev container has the SDK compiler, but the `fr165` device files are only available through the SDK Manager with a Garmin login, so `monkeyc` stops with `Invalid device id specified: 'fr165'`.
 - `minApiLevel` is set to `5.0.0` provisionally. **(verify)** against `~/.Garmin/ConnectIQ/Devices/fr165/compiler.json`.
+
+### Phase 1 (code written, not yet built or tested)
+Written in one go without a compiler or simulator (by request), so expect a first round of compile fixes.
+- **1.1 Layout** (`source/PictureFaceView.mc`): date at the top, picture in the middle, time (`FONT_NUMBER_MEDIUM`) below it, then steps / heart rate / battery with small drawn icons. Positions are computed in `onLayout` from screen size and font heights. Heart rate uses `Activity.getActivityInfo().currentHeartRate`, falling back to the newest valid `ActivityMonitor.getHeartRateHistory` sample. 12/24h follows `is24Hour`; there is no AM/PM marker in 12h mode.
+- **1.2 Images**: originals in `assets/source/`. `tools/prepare_images.py` center-crops, resizes, masks the corners to black (`--shape rounded|circle|square`, no alpha needed on a black face) and quantizes (`--colors 64`). It also generates `resources/drawables/pictures.xml`, `resources/strings/picture_strings.xml`, `resources/settings/settings.xml` and `source/PictureList.mc`. **Size changed from 180 to 160 px** because 180 px likely doesn't fit between the date and the time on a 390 px screen. Re-run with `--size` to tune.
+  - Bitmap options (checked against SDK 9.3.0 `resources.xsd`): `dithering` = `floyd_steinberg|none`, `packingFormat` = `default|png|jpg|yuv` (API 4.0+), plus `automaticPalette` (default true on 16-bit devices, max 256 colors) and `compress`. The script uses `dithering="none"` (it already dithers) and `packingFormat="default"`. `--packing png|jpg|yuv` mostly shrinks the PRG size; compare memory in the simulator.
+  - `tools/make_placeholders.py` draws the 4 original placeholder scenes (morning/day/evening/night).
+- **1.3 Settings**: `ImageIndex` and `ImageMode` properties with list settings. Only the selected bitmap is loaded; the old reference is cleared before the new one is loaded. `App.onSettingsChanged()` → `view.loadSettings()` + `requestUpdate()`.
+- **1.4 Time of day**: `ImageMode == 1` picks a slot by hour (morning 5–10, day 10–17, evening 17–21, night 21–5). Source files named with `morning`/`day`/`evening`/`night` map to their slot. The picture reloads only when the slot changes.
+- **1.5 Always-on**: when `onEnterSleep` has been called and `DeviceSettings.requiresBurnInProtection` is true, only a gray `FONT_NUMBER_MILD` time is drawn, moved to one of 8 offsets (up to ±14 px) each minute. Rules from the SDK docs (verified): at most 10% of pixels lit; on "always active v1" devices no pixel may stay lit longer than ~3–4 minutes.
+- **1.6 Memory**: settings, time/date strings, steps, battery and history heart rate are refreshed once a minute (or on wake). Each update only re-reads the live heart rate. A 160×160 image at 8 bpp is about 25 KB.
+- Not done yet: 1.6 measurement, 1.7 real-watch test, 1.8 (needs your answers on extra devices).
+
+#### Things to check first when testing
+1. Compile errors: none of the Monkey C has been through `monkeyc` yet.
+2. Whether the picture overlaps the time. The layout assumes `FONT_NUMBER_MEDIUM` is ~60 px tall on fr165. If it overlaps, use a smaller `--size` or move `_statY` / `_dateY` in `onLayout`.
+3. The always-on burn-in checker in the simulator (Settings → Display Mode / Low Power).
+4. The memory viewer with each picture.

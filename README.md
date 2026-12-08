@@ -19,3 +19,17 @@ monkeydo bin/PictureFace.prg fr165  # load into the simulator
 ```
 
 Use `CIQ_KEY=/path/to/key.der ./build.sh` if your key is elsewhere.
+
+## Pictures
+
+Put your own square-ish pictures in `assets/source/` (PNG/JPG), then run:
+
+```sh
+python3 tools/prepare_images.py            # options: --size 160 --colors 64 --shape rounded|circle|square
+```
+
+This regenerates the resources, the settings list and `source/PictureList.mc`. File order sets the
+order in the settings; a leading `1_` etc. is dropped from the displayed name. For the time-of-day
+mode, include `morning`, `day`, `evening` or `night` in a file name. Only use images you own.
+
+`tools/make_placeholders.py` recreates the bundled placeholder pictures.
