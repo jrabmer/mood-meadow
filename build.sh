@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Build PictureFace for the Forerunner 165.
+#   ./build.sh            -> bin/PictureFace.prg (debug build for simulator / sideloading)
+#   ./build.sh release    -> optimized release build
+# Environment:
+#   CIQ_KEY   path to developer_key.der (default: ~/.garmin-keys/developer_key.der)
+#   MONKEYC   path to monkeyc (default: first one on PATH)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+KEY="${CIQ_KEY:-$HOME/.garmin-keys/developer_key.der}"
+MONKEYC="${MONKEYC:-monkeyc}"
+DEVICE="fr165"
+
+if [[ ! -f "$KEY" ]]; then
+    echo "Developer key not found at $KEY. Run tools/gen_key.sh or set CIQ_KEY." >&2
+    exit 1
+fi
+if ! command -v "$MONKEYC" >/dev/null 2>&1; then
+    echo "monkeyc not found. Add the Connect IQ SDK bin/ folder to PATH or set MONKEYC." >&2
+    exit 1
+fi
+
+mkdir -p bin
+EXTRA=()
+if [[ "${1:-}" == "release" ]]; then
+    EXTRA+=(-r)
+fi
+"$MONKEYC" -d "$DEVICE" -f monkey.jungle -o bin/PictureFace.prg -y "$KEY" -w "${EXTRA[@]}"
+echo "Built bin/PictureFace.prg"
