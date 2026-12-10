@@ -19,7 +19,7 @@ Time-of-day mode: a source file whose name contains "morning", "day",
 "evening" or "night" is used for that part of the day. Slots without a
 matching file fall back to picture (slot index mod picture count).
 
-Usage: python3 tools/prepare_images.py [--size 160] [--colors 64] [--shape rounded]
+Usage: python3 tools/prepare_images.py [--size 200] [--colors 64] [--shape rounded]
 """
 import argparse
 import re
@@ -101,7 +101,7 @@ def write(path: Path, text: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--size", type=int, default=160, help="output width/height in pixels (default 160)")
+    ap.add_argument("--size", type=int, default=200, help="output width/height in pixels (default 200)")
     ap.add_argument("--colors", type=int, default=64, help="max colors per image, 2-256 (default 64)")
     ap.add_argument("--shape", choices=["square", "rounded", "circle"], default="rounded")
     ap.add_argument("--packing", choices=["default", "png", "jpg", "yuv"], default="default",

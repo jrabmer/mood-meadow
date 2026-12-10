@@ -25,7 +25,7 @@ Use `CIQ_KEY=/path/to/key.der ./build.sh` if your key is elsewhere.
 Put your own square-ish pictures in `assets/source/` (PNG/JPG), then run:
 
 ```sh
-python3 tools/prepare_images.py            # options: --size 160 --colors 64 --shape rounded|circle|square
+python3 tools/prepare_images.py            # options: --size 200 --colors 64 --shape rounded|circle|square
 ```
 
 This regenerates the resources, the settings list and `source/PictureList.mc`. File order sets the

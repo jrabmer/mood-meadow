@@ -17,7 +17,7 @@ import Toybox.WatchUi;
 class PictureFaceView extends WatchUi.WatchFace {
 
     // Fonts
-    const TIME_FONT = Graphics.FONT_NUMBER_MEDIUM;
+    const TIME_FONT = Graphics.FONT_NUMBER_MILD;
     const DATE_FONT = Graphics.FONT_TINY;
     const STAT_FONT = Graphics.FONT_XTINY;
     const AOD_FONT = Graphics.FONT_NUMBER_MILD;
@@ -111,29 +111,43 @@ class PictureFaceView extends WatchUi.WatchFace {
         _cx = w / 2;
         _cy = h / 2;
 
-        var dateH = dc.getFontHeight(DATE_FONT);
-        var timeH = dc.getFontHeight(TIME_FONT);
         var statH = dc.getFontHeight(STAT_FONT);
 
-        // Top: date, kept well inside the round edge.
-        _dateY = (h * 0.11).toNumber() + dateH / 2;
+        // Font boxes have a lot of empty space above and below the digits,
+        // so the layout works with the visible glyph extents instead.
+        // Digits fill roughly the lower 3/4 of the ascent.
+        var timeAsc = Graphics.getFontAscent(TIME_FONT);
+        var timeDesc = Graphics.getFontDescent(TIME_FONT);
+        var timeCap = (timeAsc * 0.74).toNumber();
+        var dateAsc = Graphics.getFontAscent(DATE_FONT);
+        var dateDesc = Graphics.getFontDescent(DATE_FONT);
+        var dateCap = (dateAsc * 0.74).toNumber();
 
         // Bottom: a row of three stats with a small icon above each value.
-        _statY = (h * 0.84).toNumber();
-        _iconY = _statY - statH / 2 - 9;
-        var spacing = (w * 0.22).toNumber();
+        _statY = (h * 0.88).toNumber();
+        _iconY = _statY - statH / 2 - 6;
+        var spacing = (w * 0.2).toNumber();
         _colSteps = _cx - spacing;
         _colHeart = _cx;
         _colBattery = _cx + spacing;
 
-        // Time sits right above the stats.
-        _timeY = _iconY - 12 - timeH / 2;
+        // Time: digit bottom (baseline) a little above the stat icons.
+        // With VCENTER the baseline is at y + (asc - desc) / 2.
+        var timeBaseline = _iconY - 14;
+        _timeY = timeBaseline - (timeAsc - timeDesc) / 2;
+        var timeTop = timeBaseline - timeCap;
 
-        // The picture is centered in the space between date and time.
-        var top = _dateY + dateH / 2 + 2;
-        var bottom = _timeY - timeH / 2;
+        // Picture: as large as it was generated, right above the time.
         _picX = _cx - PictureList.SIZE / 2;
-        _picY = top + (bottom - top - PictureList.SIZE) / 2;
+        _picY = timeTop - 8 - PictureList.SIZE;
+
+        // Date: right above the picture.
+        var dateBaseline = _picY - 6;
+        _dateY = dateBaseline - (dateAsc - dateDesc) / 2;
+        if (dateBaseline - dateCap < (h * 0.06).toNumber()) {
+            // Not enough room above the picture: put the date over its top edge.
+            _dateY += (h * 0.06).toNumber() - (dateBaseline - dateCap);
+        }
 
         // Heart icon: two circles plus this triangle.
         var x = _colHeart;

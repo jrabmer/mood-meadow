@@ -15,5 +15,5 @@ module PictureList {
     // Picture index for each time-of-day slot: morning, day, evening, night.
     const SLOTS = [0, 1, 2, 3];
 
-    const SIZE = 160;
+    const SIZE = 200;
 }
