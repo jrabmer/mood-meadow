@@ -1,4 +1,6 @@
 import Toybox.Activity;
+import Toybox.Application.Storage;
+import Toybox.StringUtil;
 import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Graphics;
@@ -102,6 +104,21 @@ class PictureFaceView extends WatchUi.WatchFace {
     private var _bitmap as Graphics.BitmapType? = null;
     private var _loadedIndex as Number = -1;
 
+    // Downloaded picture (ImageMode 3): decoded once into this bitmap,
+    // again only after a new download or a change of the background color.
+    private var _dlBitmap as Graphics.BufferedBitmapReference? = null;
+    private var _dlDirty as Boolean = true;
+    private var _dlSlot as Number = -1;
+    // Decoding in progress: spread over several updates, because decoding a
+    // large picture in one go trips the watchdog ("code executed too long").
+    private var _dlWork as Graphics.BufferedBitmapReference? = null;
+    private var _dlBytes as ByteArray? = null;
+    private var _dlPalette as Array<Number> = [];
+    private var _dlW as Number = 0;
+    private var _dlH as Number = 0;
+    private var _dlRow as Number = 0;
+    const DECODE_ROWS = 16;
+
     // State
     private var _lowPower as Boolean = false;
     private var _burnInProtection as Boolean = false;
@@ -130,6 +147,12 @@ class PictureFaceView extends WatchUi.WatchFace {
     function loadSettings() as Void {
         _imageMode = readNumber("ImageMode", 0);
         _imageIndex = readNumber("ImageIndex", 0);
+        _dlDirty = true;
+    }
+
+    // Called by the app when a new picture has been downloaded.
+    function onDownload() as Void {
+        _dlDirty = true;
     }
 
     private function readNumber(key as String, fallback as Number) as Number {
@@ -208,8 +231,21 @@ class PictureFaceView extends WatchUi.WatchFace {
 
         drawEnergyArc(dc, theme);
 
-        ensurePicture(clock.hour);
-        var bitmap = _bitmap;
+        var bitmap = null;
+        if (_imageMode == 3) {
+            if (_dlDirty || _dlSlot != _slot) {
+                startDecode(theme[T_BG]);
+            }
+            if (_dlWork != null) {
+                decodeRows();
+                WatchUi.requestUpdate();
+            }
+            bitmap = _dlBitmap;
+        }
+        if (bitmap == null) {
+            ensurePicture(clock.hour);
+            bitmap = _bitmap;
+        }
         if (bitmap != null) {
             dc.drawBitmap(_picX, _picY, bitmap);
             // Soft ring around the round picture
@@ -313,6 +349,118 @@ class PictureFaceView extends WatchUi.WatchFace {
         _bitmap = null; // release the old picture before loading the new one
         _bitmap = WatchUi.loadResource(PictureList.IDS[index]) as Graphics.BitmapType;
         _loadedIndex = index;
+    }
+
+    // ---- Downloaded picture (Phase 2 proof of concept) --------------------
+
+    // Turns the stored JSON (w, h, 16-color palette, base64 4-bit pixels)
+    // into a round bitmap of PictureList.SIZE pixels. Each source pixel
+    // becomes a small block; runs of equal color are drawn as one rectangle.
+    // startDecode() prepares, decodeRows() draws DECODE_ROWS rows per update.
+    private function startDecode(bg as Number) as Void {
+        _dlDirty = false;
+        _dlSlot = _slot;
+        _dlWork = null;
+        _dlBytes = null;
+        var stored = Storage.getValue("dl");
+        if (!(stored instanceof Dictionary)) {
+            _dlBitmap = null;
+            return;
+        }
+        var w = stored.get("w");
+        var h = stored.get("h");
+        var palette = stored.get("palette");
+        var data = stored.get("data");
+        if (!(w instanceof Number) || !(h instanceof Number) || !(palette instanceof Array)
+                || !(data instanceof String) || w <= 0 || h <= 0) {
+            _dlBitmap = null;
+            return;
+        }
+        var bytes = StringUtil.convertEncodedString(data, {
+            :fromRepresentation => StringUtil.REPRESENTATION_STRING_BASE64,
+            :toRepresentation => StringUtil.REPRESENTATION_BYTE_ARRAY
+        }) as ByteArray;
+        if (bytes.size() * 2 < w * h) {
+            _dlBitmap = null;
+            return;
+        }
+
+        var size = PictureList.SIZE;
+        var colors = [bg] as Array<Number>;
+        _dlPalette = [] as Array<Number>;
+        for (var i = 0; i < palette.size(); i++) {
+            colors.add(palette[i] as Number);
+            _dlPalette.add(palette[i] as Number);
+        }
+        var ref = Graphics.createBufferedBitmap({ :width => size, :height => size, :palette => colors });
+        var bdc = ref.get().getDc();
+        bdc.setColor(bg, bg);
+        bdc.clear();
+        _dlWork = ref;
+        _dlBytes = bytes;
+        _dlW = w;
+        _dlH = h;
+        _dlRow = 0;
+    }
+
+    private function decodeRows() as Void {
+        var ref = _dlWork;
+        var bytes = _dlBytes;
+        if (ref == null || bytes == null) {
+            return;
+        }
+        var w = _dlW;
+        var h = _dlH;
+        var size = PictureList.SIZE;
+        var palette = _dlPalette;
+        var bdc = ref.get().getDc();
+        var r2 = (w * w) / 4.0;
+        var last = _dlRow + DECODE_ROWS;
+        if (last > h) {
+            last = h;
+        }
+        for (var y = _dlRow; y < last; y++) {
+            // Columns of this row whose block center lies inside the circle
+            var dy = y + 0.5 - h / 2.0;
+            var span = r2 - dy * dy;
+            if (span <= 0) {
+                continue;
+            }
+            var half = Math.sqrt(span);
+            var x0 = (w / 2.0 - half + 0.5).toNumber();
+            var x1 = (w / 2.0 + half - 0.5).toNumber();
+            if (x0 < 0) { x0 = 0; }
+            if (x1 > w - 1) { x1 = w - 1; }
+            var top = (y * size) / h;
+            var bottom = ((y + 1) * size) / h;
+            var runStart = x0;
+            var runColor = pixel(bytes, y * w + x0);
+            for (var x = x0 + 1; x <= x1 + 1; x++) {
+                var c = (x <= x1) ? pixel(bytes, y * w + x) : -1;
+                if (c != runColor) {
+                    if (runColor < palette.size()) {
+                        bdc.setColor(palette[runColor], Graphics.COLOR_TRANSPARENT);
+                        var left = (runStart * size) / w;
+                        var right = (x * size) / w;
+                        bdc.fillRectangle(left, top, right - left, bottom - top);
+                    }
+                    runStart = x;
+                    runColor = c;
+                }
+            }
+        }
+        _dlRow = last;
+        if (_dlRow >= h) {
+            _dlBitmap = ref;
+            _dlWork = null;
+            _dlBytes = null;
+        }
+    }
+
+    // 4-bit palette index of pixel i (two pixels per byte, high nibble first).
+    private function pixel(bytes as ByteArray, i as Number) as Number {
+        var b = bytes[i / 2] as Number;
+        return (i % 2 == 0) ? (b >> 4) & 0x0F : b & 0x0F;
     }
 
     // ---- Data ------------------------------------------------------------

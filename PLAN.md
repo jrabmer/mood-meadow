@@ -157,3 +157,16 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
 - **Body Battery mode (`ImageMode == 2`, now the default):** during the day the picture follows Body Battery: `energetic` (≥ 70), `okay` (35–69) or `tired` (< 35), matched by file name like the time-of-day pictures; from 21:00 to 5:00 the `night` picture shows. Thresholds are `MOOD_HIGH` / `MOOD_LOW` in the view. Three new placeholders (`5_energetic`, `6_okay`, `7_tired`) come from `tools/make_placeholders.py`.
 - Launcher icon is now a 54×54 SVG (the fr165 launcher size), so the scaling warning is gone.
 - Not done yet: 1.7 real-watch test, 1.8 (needs your answers on extra devices).
+
+### Phase 2.0 proof of concept (works in the simulator, 2026-12-10, branch `claude/phase2-poc`)
+- `source/DownloadService.mc` is a `(:background)` `ServiceDelegate`. On a temporal event it calls `makeWebRequest` (JSON) on the `ServerUrl` setting and passes the dictionary to `Background.exit()`. The app (now `(:background)`) stores it in `Application.Storage` in `onBackgroundData()`. Permissions: `Background`, `Communications`.
+- Downloads are registered every 5 minutes, only while `ImageMode == 3` ("Downloaded picture (test)"). Until a picture has arrived, the normal picture is shown.
+- `tools/poc_server.py` is a local test server: it center-crops a picture, resizes it to 96 × 96, reduces it to 16 colors and serves `{version, w, h, palette[16], data: base64 of 4-bit indexes}` at `http://127.0.0.1:8765/image.json`.
+- The watch decodes the base64 with `StringUtil.convertEncodedString` and paints the pixels as blocks into a 220 px round `BufferedBitmap` with a 17-color palette (the 16 colors plus the background). It is decoded once per download (or background color change), never on every update.
+- **Findings:**
+  - A 6.3 KB JSON payload (96 × 96, 16 colors) passes through `Background.exit()` fine. Garmin's docs and forum put the exit limit at about 8 KB (`ExitDataSizeLimitException`), so ~100 × 100 is the most that fits in one piece; anything larger needs chunks.
+  - Decoding 96 × 96 in one `onUpdate` trips the watchdog ("Code Executed Too Long"); 64 × 64 does not. Decoding is therefore spread over updates, 16 rows at a time.
+  - App memory with a downloaded picture: about 15.8 KB of 124 KB.
+  - The simulator needs Settings → "Use Device HTTPS Requirements" turned off for the local `http://` server. A real watch needs an HTTPS URL reachable from the phone.
+  - Still to verify on the real watch: the exit limit on fr165, Storage value size limits, and whether the background process can write `Application.Storage` directly.
+
