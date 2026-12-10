@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Turn the pictures in assets/source/ into watch face resources.
 
-For every image in assets/source/ (sorted by file name) this script:
+For every image in assets/private/ (your own pictures, ignored by git), or
+assets/source/ (placeholders) when that is empty, sorted by file name, this script:
   * center-crops it to a square and resizes it to --size pixels,
   * makes the area outside the chosen --shape (circle by default) transparent,
     so the picture sits on the face's colored background,
@@ -34,7 +35,8 @@ from xml.sax.saxutils import escape
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets" / "source"
+SRC = ROOT / "assets" / "source"        # placeholders, tracked in git
+PRIVATE = ROOT / "assets" / "private"   # your own pictures, ignored by git; used when not empty
 DRAWABLES = ROOT / "resources" / "drawables"
 STRINGS = ROOT / "resources" / "strings"
 SETTINGS = ROOT / "resources" / "settings"
@@ -128,11 +130,20 @@ def main() -> int:
     ap.add_argument("--shape", choices=["square", "rounded", "circle"], default="circle")
     ap.add_argument("--packing", choices=["default", "png", "jpg", "yuv"], default="default",
                     help="bitmap packingFormat in the PRG (default: 'default')")
+    ap.add_argument("--src", help="folder with the source pictures (default: assets/private if it has "
+                                   "pictures, otherwise the placeholders in assets/source)")
     args = ap.parse_args()
 
-    sources = sorted(p for p in SRC.iterdir() if p.suffix.lower() in EXTENSIONS) if SRC.is_dir() else []
+    src = None
+    sources = []
+    for folder in ([Path(args.src)] if args.src else [PRIVATE, SRC]):
+        if folder.is_dir():
+            sources = sorted(p for p in folder.iterdir() if p.suffix.lower() in EXTENSIONS)
+        if sources:
+            src = folder
+            break
     if not sources:
-        print(f"No images found in {SRC}", file=sys.stderr)
+        print(f"No images found in {args.src or PRIVATE} or {SRC}", file=sys.stderr)
         return 1
 
     for old in DRAWABLES.glob("picture_*.png"):
@@ -205,6 +216,7 @@ module PictureList {{
     const SIZE = {args.size};
 }}
 """)
+    print(f"Pictures from {src}")
     print(f"{len(sources)} pictures, time-of-day slots (morning, day, evening, night) = {slot_list}, "
           f"Body Battery moods (energetic, okay, tired) = {mood_list}")
     return 0

@@ -21,6 +21,23 @@ if ! command -v "$MONKEYC" >/dev/null 2>&1; then
     exit 1
 fi
 
+# Pictures and the files listing them are generated, not tracked in git.
+# Uses assets/private/ (your own pictures) if it has any, else the placeholders.
+# (On Windows "python3" can be a Microsoft Store stub, so check that it really runs.)
+if [[ -z "${PYTHON:-}" ]]; then
+    for candidate in python3 python py; do
+        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "import PIL" >/dev/null 2>&1; then
+            PYTHON="$candidate"
+            break
+        fi
+    done
+fi
+if [[ -z "${PYTHON:-}" ]]; then
+    echo "Python 3 with Pillow is needed to prepare the pictures (or set PYTHON)." >&2
+    exit 1
+fi
+"$PYTHON" tools/prepare_images.py
+
 mkdir -p bin
 EXTRA=()
 if [[ "${1:-}" == "release" ]]; then

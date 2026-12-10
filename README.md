@@ -22,7 +22,10 @@ Use `CIQ_KEY=/path/to/key.der ./build.sh` if your key is elsewhere.
 
 ## Pictures
 
-Put your own square-ish pictures in `assets/source/` (PNG/JPG), then run:
+Put your own pictures in `assets/private/` (PNG/JPG). That folder is ignored by git, and so are the
+generated picture files, so personal photos never end up in the repository. `build.sh` runs the
+image script automatically; it uses `assets/private/` when it has pictures and the placeholders in
+`assets/source/` otherwise. You need Python 3 with Pillow (`pip install pillow`). To run it by hand:
 
 ```sh
 python3 tools/prepare_images.py            # options: --size 220 --colors 128 --shape circle|rounded|square
@@ -30,6 +33,7 @@ python3 tools/prepare_images.py            # options: --size 220 --colors 128 --
 
 This regenerates the resources, the settings list and `source/PictureList.mc`. File order sets the
 order in the settings; a leading `1_` etc. is dropped from the displayed name. For the time-of-day
-mode, include `morning`, `day`, `evening` or `night` in a file name. Only use images you own.
+mode, include `morning`, `day`, `evening` or `night` in a file name; for the Body Battery mode,
+`energetic`, `okay`, `tired` and `night`. Only use images you own.
 
 `tools/make_placeholders.py` recreates the bundled placeholder pictures.
