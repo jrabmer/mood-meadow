@@ -2,9 +2,12 @@
     <!-- Index into the bundled pictures (see source/PictureList.mc). -->
     <property id="ImageIndex" type="number">0</property>
     <!-- 0 = fixed picture, 1 = change picture by time of day,
-         2 = change with Body Battery (night picture at night),
-         3 = downloaded from ServerUrl (Phase 2 proof of concept). -->
+         2 = change with Body Battery (night picture at night). -->
     <property id="ImageMode" type="number">2</property>
-    <!-- Phase 2: URL of the picture JSON (see tools/poc_server.py). -->
-    <property id="ServerUrl" type="string">http://127.0.0.1:8765/image.json</property>
+    <!-- 0 = standard (built-in) pictures, 1 = custom pictures from ServerUrl. -->
+    <property id="ImageSet" type="number">0</property>
+    <!-- Picture server (server/app.py), e.g. https://pictures.example.com -->
+    <property id="ServerUrl" type="string"></property>
+    <!-- Picture set on the server: folder name under the server's images directory. -->
+    <property id="SetId" type="string">default</property>
 </properties>

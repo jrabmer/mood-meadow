@@ -158,15 +158,17 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
 - Launcher icon is now a 54×54 SVG (the fr165 launcher size), so the scaling warning is gone.
 - Not done yet: 1.7 real-watch test, 1.8 (needs your answers on extra devices).
 
-### Phase 2.0 proof of concept (works in the simulator, 2026-12-10, branch `claude/phase2-poc`)
-- `source/DownloadService.mc` is a `(:background)` `ServiceDelegate`. On a temporal event it calls `makeWebRequest` (JSON) on the `ServerUrl` setting and passes the dictionary to `Background.exit()`. The app (now `(:background)`) stores it in `Application.Storage` in `onBackgroundData()`. Permissions: `Background`, `Communications`.
-- Downloads are registered every 5 minutes, only while `ImageMode == 3` ("Downloaded picture (test)"). Until a picture has arrived, the normal picture is shown.
-- `tools/poc_server.py` is a local test server: it center-crops a picture, resizes it to 96 × 96, reduces it to 16 colors and serves `{version, w, h, palette[16], data: base64 of 4-bit indexes}` at `http://127.0.0.1:8765/image.json`.
-- The watch decodes the base64 with `StringUtil.convertEncodedString` and paints the pixels as blocks into a 220 px round `BufferedBitmap` with a 17-color palette (the 16 colors plus the background). It is decoded once per download (or background color change), never on every update.
+### Phase 2: custom picture set (works in the simulator, 2026-12-10, branch `claude/phase2-poc`)
+- Design: no periodic downloads. A **Pictures** setting chooses **Standard** (built in) or **Custom (from server)**. Custom downloads a second set of four pictures (energetic, okay, tired, night) once and keeps it on the watch. It downloads again only when the **Picture server URL** or **Picture set name** setting changes. If a download fails (phone offline, server down), it retries every 30 minutes until it works.
+- The Picture mode setting (fixed, time of day, Body Battery) works the same for both sets. With the custom set, time of day uses energetic/okay/tired/night for morning/day/evening/night.
+- Until the custom pictures have arrived, the standard ones are shown.
+- Server: `server/` (FastAPI + Pillow, Dockerfile, README). Pictures live in `/images/<set>/<mood>.<ext>`; `GET /sets/<set>/<mood>.json` returns `{version, w, h, palette[16], data: base64 of 4-bit indexes}`, 96 × 96, about 6.3 KB, cached until the file changes. It runs behind an HTTPS reverse proxy.
+- Watch side: `source/DownloadService.mc` (background) fetches the four pictures one after another and writes each to `Application.Storage` ("c0".."c3") itself, so `Background.exit()` only carries a small result. The face decodes the picture it needs 16 rows per update into a 220 px round `BufferedBitmap`.
 - **Findings:**
-  - A 6.3 KB JSON payload (96 × 96, 16 colors) passes through `Background.exit()` fine. Garmin's docs and forum put the exit limit at about 8 KB (`ExitDataSizeLimitException`), so ~100 × 100 is the most that fits in one piece; anything larger needs chunks.
-  - Decoding 96 × 96 in one `onUpdate` trips the watchdog ("Code Executed Too Long"); 64 × 64 does not. Decoding is therefore spread over updates, 16 rows at a time.
-  - App memory with a downloaded picture: about 15.8 KB of 124 KB.
-  - The simulator needs Settings → "Use Device HTTPS Requirements" turned off for the local `http://` server. A real watch needs an HTTPS URL reachable from the phone.
-  - Still to verify on the real watch: the exit limit on fr165, Storage value size limits, and whether the background process can write `Application.Storage` directly.
-
+  - The background process can write `Application.Storage` directly (verified in the simulator), so the ~8 KB `Background.exit()` limit only applies per picture response in memory, not to the whole set.
+  - `Background.registerForTemporalEvent` throws if the time is less than 5 minutes after the last background run, so the first download can be up to 5 minutes after the setting changes.
+  - Decoding 96 × 96 in one `onUpdate` trips the watchdog ("Code Executed Too Long"); 16 rows per update is fine.
+  - A buffered bitmap palette whose first entry is `Graphics.COLOR_TRANSPARENT` starts out transparent if it is not cleared; that gives clean round corners (a background-colored corner showed a faint square).
+  - App memory with a custom picture shown: about 17.4 KB of 124 KB.
+  - The simulator needs Settings → "Use Device HTTPS Requirements" turned off for a local `http://` server. A real watch needs HTTPS.
+  - Still to verify on the real watch: the whole flow through the phone, and Storage limits on fr165.

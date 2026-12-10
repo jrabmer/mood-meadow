@@ -185,11 +185,21 @@ def main() -> int:
             <listEntry value="0">@Strings.ImageModeFixed</listEntry>
             <listEntry value="1">@Strings.ImageModeTimeOfDay</listEntry>
             <listEntry value="2">@Strings.ImageModeBodyBattery</listEntry>
-            <listEntry value="3">@Strings.ImageModeDownloaded</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.ImageSet" title="@Strings.ImageSetTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ImageSetStandard</listEntry>
+            <listEntry value="1">@Strings.ImageSetCustom</listEntry>
         </settingConfig>
     </setting>
 
     <setting propertyKey="@Properties.ServerUrl" title="@Strings.ServerUrlTitle">
+        <settingConfig type="alphaNumeric" />
+    </setting>
+
+    <setting propertyKey="@Properties.SetId" title="@Strings.SetIdTitle">
         <settingConfig type="alphaNumeric" />
     </setting>
 

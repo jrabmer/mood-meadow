@@ -5,7 +5,10 @@
     <string id="ImageModeFixed">Always the selected picture</string>
     <string id="ImageModeTimeOfDay">Change by time of day</string>
     <string id="ImageModeBodyBattery">Change with Body Battery</string>
-    <string id="ImageModeDownloaded">Downloaded picture (test)</string>
-    <string id="ServerUrlTitle">Picture URL</string>
+    <string id="ImageSetTitle">Pictures</string>
+    <string id="ImageSetStandard">Standard</string>
+    <string id="ImageSetCustom">Custom (from server)</string>
+    <string id="ServerUrlTitle">Picture server URL</string>
+    <string id="SetIdTitle">Picture set name</string>
     <string id="ImageIndexTitle">Picture</string>
 </strings>

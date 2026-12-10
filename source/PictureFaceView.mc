@@ -99,16 +99,21 @@ class PictureFaceView extends WatchUi.WatchFace {
     // Settings
     private var _imageMode as Number = 0;
     private var _imageIndex as Number = 0;
+    private var _imageSet as Number = 0;   // 0 = standard (built in), 1 = custom (downloaded)
 
     // Picture: only one is ever held in memory.
     private var _bitmap as Graphics.BitmapType? = null;
     private var _loadedIndex as Number = -1;
 
-    // Downloaded picture (ImageMode 3): decoded once into this bitmap,
-    // again only after a new download or a change of the background color.
+    // Custom (downloaded) picture: the one on screen is decoded once into
+    // this bitmap, again only when the wanted picture, a download or the
+    // background color changes.
     private var _dlBitmap as Graphics.BufferedBitmapReference? = null;
     private var _dlDirty as Boolean = true;
     private var _dlSlot as Number = -1;
+    private var _dlKey as Number = -1;     // custom picture in _dlBitmap
+    private var _dlWorkKey as Number = -1; // custom picture being decoded
+    private var _dlWant as Number = -1;    // custom picture last asked for
     // Decoding in progress: spread over several updates, because decoding a
     // large picture in one go trips the watchdog ("code executed too long").
     private var _dlWork as Graphics.BufferedBitmapReference? = null;
@@ -147,6 +152,7 @@ class PictureFaceView extends WatchUi.WatchFace {
     function loadSettings() as Void {
         _imageMode = readNumber("ImageMode", 0);
         _imageIndex = readNumber("ImageIndex", 0);
+        _imageSet = readNumber("ImageSet", 0);
         _dlDirty = true;
     }
 
@@ -232,15 +238,18 @@ class PictureFaceView extends WatchUi.WatchFace {
         drawEnergyArc(dc, theme);
 
         var bitmap = null;
-        if (_imageMode == 3) {
-            if (_dlDirty || _dlSlot != _slot) {
-                startDecode(theme[T_BG]);
+        if (_imageSet == 1) {
+            var key = customIndex(clock.hour);
+            if (_dlDirty || _dlSlot != _slot || key != _dlWant) {
+                startDecode(key, theme[T_BG]);
             }
             if (_dlWork != null) {
                 decodeRows();
                 WatchUi.requestUpdate();
             }
-            bitmap = _dlBitmap;
+            if (_dlKey == key) {
+                bitmap = _dlBitmap;
+            }
         }
         if (bitmap == null) {
             ensurePicture(clock.hour);
@@ -340,6 +349,19 @@ class PictureFaceView extends WatchUi.WatchFace {
         return PictureList.MOODS[2];
     }
 
+    // Custom set: 0 energetic, 1 okay, 2 tired, 3 night (as downloaded).
+    private function customIndex(hour as Number) as Number {
+        if (_imageMode == 1) {
+            return slotForHour(hour);           // morning, day, evening, night
+        } else if (_imageMode == 2) {
+            if (slotForHour(hour) == SLOT_NIGHT) {
+                return 3;
+            }
+            return (_energy >= MOOD_HIGH) ? 0 : ((_energy >= MOOD_LOW) ? 1 : 2);
+        }
+        return _imageIndex % 4;
+    }
+
     // Loads a picture only when the wanted one differs from the loaded one.
     private function ensurePicture(hour as Number) as Void {
         var index = wantedIndex(hour);
@@ -357,14 +379,17 @@ class PictureFaceView extends WatchUi.WatchFace {
     // into a round bitmap of PictureList.SIZE pixels. Each source pixel
     // becomes a small block; runs of equal color are drawn as one rectangle.
     // startDecode() prepares, decodeRows() draws DECODE_ROWS rows per update.
-    private function startDecode(bg as Number) as Void {
+    private function startDecode(key as Number, bg as Number) as Void {
         _dlDirty = false;
         _dlSlot = _slot;
         _dlWork = null;
         _dlBytes = null;
-        var stored = Storage.getValue("dl");
+        _dlWorkKey = -1;
+        _dlWant = key;
+        var stored = Storage.getValue("c" + key);
         if (!(stored instanceof Dictionary)) {
             _dlBitmap = null;
+            _dlKey = -1;
             return;
         }
         var w = stored.get("w");
@@ -374,6 +399,7 @@ class PictureFaceView extends WatchUi.WatchFace {
         if (!(w instanceof Number) || !(h instanceof Number) || !(palette instanceof Array)
                 || !(data instanceof String) || w <= 0 || h <= 0) {
             _dlBitmap = null;
+            _dlKey = -1;
             return;
         }
         var bytes = StringUtil.convertEncodedString(data, {
@@ -382,25 +408,26 @@ class PictureFaceView extends WatchUi.WatchFace {
         }) as ByteArray;
         if (bytes.size() * 2 < w * h) {
             _dlBitmap = null;
+            _dlKey = -1;
             return;
         }
 
         var size = PictureList.SIZE;
-        var colors = [bg] as Array<Number>;
+        var colors = [Graphics.COLOR_TRANSPARENT] as Array<Number>;
         _dlPalette = [] as Array<Number>;
         for (var i = 0; i < palette.size(); i++) {
             colors.add(palette[i] as Number);
             _dlPalette.add(palette[i] as Number);
         }
         var ref = Graphics.createBufferedBitmap({ :width => size, :height => size, :palette => colors });
-        var bdc = ref.get().getDc();
-        bdc.setColor(bg, bg);
-        bdc.clear();
+        // Not cleared: a new bitmap starts as palette entry 0, transparent,
+        // so the corners show the face background exactly.
         _dlWork = ref;
         _dlBytes = bytes;
         _dlW = w;
         _dlH = h;
         _dlRow = 0;
+        _dlWorkKey = key;
     }
 
     private function decodeRows() as Void {
@@ -452,6 +479,8 @@ class PictureFaceView extends WatchUi.WatchFace {
         _dlRow = last;
         if (_dlRow >= h) {
             _dlBitmap = ref;
+            _dlKey = _dlWorkKey;
+            _dlWorkKey = -1;
             _dlWork = null;
             _dlBytes = null;
         }

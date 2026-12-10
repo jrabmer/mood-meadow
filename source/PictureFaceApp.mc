@@ -11,10 +11,12 @@ import Toybox.WatchUi;
 (:background)
 class PictureFaceApp extends Application.AppBase {
 
-    // Storage key for the last downloaded picture (the server's JSON).
-    const KEY_DOWNLOAD = "dl";
-    // Storage key for the last download result code (200 = ok), for debugging.
-    const KEY_STATUS = "dlStatus";
+    // Storage: "c0".."c3" hold the custom pictures (energetic, okay, tired,
+    // night); KEY_SET is the set URL they were downloaded from, so they are
+    // only downloaded again when the settings point somewhere else.
+    static const KEY_SET = "cSet";
+    static const KEY_STATUS = "cStatus"; // last result: 200, or the error code
+    const RETRY_SECONDS = 30 * 60;
 
     private var _view as PictureFaceView?;
 
@@ -28,9 +30,25 @@ class PictureFaceApp extends Application.AppBase {
     function onStop(state as Dictionary?) as Void {
     }
 
+    // <ServerUrl>/sets/<SetId>, or "" when no server is set.
+    static function setUrl() as String {
+        var url = Application.Properties.getValue("ServerUrl");
+        var id = Application.Properties.getValue("SetId");
+        if (!(url instanceof String) || url.length() == 0) {
+            return "";
+        }
+        if (url.substring(url.length() - 1, url.length()).equals("/")) {
+            url = url.substring(0, url.length() - 1) as String;
+        }
+        if (!(id instanceof String) || id.length() == 0) {
+            id = "default";
+        }
+        return url + "/sets/" + id;
+    }
+
     (:typecheck(disableBackgroundCheck))
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        registerDownloads();
+        scheduleDownload();
         var view = new PictureFaceView();
         _view = view;
         return [ view ];
@@ -40,16 +58,32 @@ class PictureFaceApp extends Application.AppBase {
         return [ new DownloadService() ];
     }
 
-    // Fetch every 5 minutes (the shortest interval Connect IQ allows) while
-    // the "downloaded picture" mode is selected.
+    // One download when "Custom" pictures are selected and the set on the
+    // watch is missing or came from another URL. Nothing runs periodically.
     (:typecheck(disableBackgroundCheck))
-    function registerDownloads() as Void {
+    function scheduleDownload() as Void {
         if (!(Toybox has :Background)) {
             return;
         }
-        var mode = Application.Properties.getValue("ImageMode");
-        if (mode == 3) {
-            Background.registerForTemporalEvent(new Time.Duration(5 * 60));
+        var set = Application.Properties.getValue("ImageSet");
+        var url = setUrl();
+        var have = Storage.getValue(KEY_SET);
+        if (set == 1 && url.length() > 0 && !url.equals(have)) {
+            // As soon as possible, but Connect IQ refuses a time less than
+            // 5 minutes after the previous background run.
+            var when = Time.now();
+            var last = Background.getLastTemporalEventTime();
+            if (last != null) {
+                var allowed = last.add(new Time.Duration(5 * 60));
+                if (allowed.greaterThan(when)) {
+                    when = allowed;
+                }
+            }
+            try {
+                Background.registerForTemporalEvent(when);
+            } catch (e) {
+                // Leave it to the next settings change or app start.
+            }
         } else {
             Background.deleteTemporalEvent();
         }
@@ -58,18 +92,29 @@ class PictureFaceApp extends Application.AppBase {
     // Result of the background download, delivered to the foreground.
     (:typecheck(disableBackgroundCheck))
     function onBackgroundData(data as Application.PersistableType) as Void {
+        var ok = false;
         if (data instanceof Dictionary) {
-            var error = data.get("error");
-            if (error != null) {
-                Storage.setValue(KEY_STATUS, error as Number);
-            } else {
+            var done = data.get("done");
+            if (done != null) {
+                Storage.setValue(KEY_SET, done as String);
                 Storage.setValue(KEY_STATUS, 200);
-                Storage.setValue(KEY_DOWNLOAD, data as Dictionary<String, Application.PropertyValueType>);
-                var view = _view;
-                if (view != null) {
-                    view.onDownload();
-                }
+                ok = true;
+            } else {
+                Storage.setValue(KEY_STATUS, data.get("error") as Number);
             }
+        }
+        if (ok) {
+            Background.deleteTemporalEvent();
+        } else {
+            // Phone offline, server down, ...: try again in 30 minutes.
+            try {
+                Background.registerForTemporalEvent(Time.now().add(new Time.Duration(RETRY_SECONDS)));
+            } catch (e) {
+            }
+        }
+        var view = _view;
+        if (view != null) {
+            view.onDownload();
         }
         WatchUi.requestUpdate();
     }
@@ -82,7 +127,7 @@ class PictureFaceApp extends Application.AppBase {
         if (view != null) {
             view.loadSettings();
         }
-        registerDownloads();
+        scheduleDownload();
         WatchUi.requestUpdate();
     }
 

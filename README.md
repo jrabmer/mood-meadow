@@ -37,3 +37,10 @@ mode, include `morning`, `day`, `evening` or `night` in a file name; for the Bod
 `energetic`, `okay`, `tired` and `night`. Only use images you own.
 
 `tools/make_placeholders.py` recreates the bundled placeholder pictures.
+
+## Custom pictures from your own server
+
+Set **Pictures** to **Custom (from server)** in the watch face settings and
+enter your **Picture server URL** and **Picture set name**. The watch then
+downloads four pictures (energetic, okay, tired, night) once and keeps them.
+See [server/README.md](server/README.md) for the FastAPI server and Dockerfile.
