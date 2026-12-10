@@ -2,7 +2,7 @@
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
     <!-- minApiLevel: fr165 ships with Connect IQ API 5.x. Confirm against
          ~/.Garmin/ConnectIQ/Devices/fr165/compiler.json (see PLAN.md). -->
-    <iq:application id="e4e99ee9c50d4c69ba65fc3d8f5a2d83" type="watchface" name="@Strings.AppName" entry="PictureFaceApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="5.0.0">
+    <iq:application id="d5d582092dca4cb091d43810185a55b3" type="watchface" name="@Strings.AppName" entry="PictureFaceApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="5.0.0">
         <iq:products>
             <iq:product id="fr165"/>
             <iq:product id="fr165m"/>
