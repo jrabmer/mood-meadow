@@ -23,7 +23,7 @@ Body Battery mode: during the day, files named with "energetic", "okay" or
 "tired" are shown for high, medium and low Body Battery; at night the
 "night" picture is shown.
 
-Usage: python3 tools/prepare_images.py [--size 220] [--colors 64] [--shape circle]
+Usage: python3 tools/prepare_images.py [--size 220] [--colors 128] [--shape circle]
 """
 import argparse
 import re
@@ -124,7 +124,7 @@ def write(path: Path, text: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--size", type=int, default=220, help="output width/height in pixels (default 220)")
-    ap.add_argument("--colors", type=int, default=64, help="max colors per image, 2-256 (default 64)")
+    ap.add_argument("--colors", type=int, default=128, help="max colors per image, 2-256 (default 128)")
     ap.add_argument("--shape", choices=["square", "rounded", "circle"], default="circle")
     ap.add_argument("--packing", choices=["default", "png", "jpg", "yuv"], default="default",
                     help="bitmap packingFormat in the PRG (default: 'default')")
