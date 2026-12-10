@@ -5,6 +5,7 @@
         <settingConfig type="list">
             <listEntry value="0">@Strings.ImageModeFixed</listEntry>
             <listEntry value="1">@Strings.ImageModeTimeOfDay</listEntry>
+            <listEntry value="2">@Strings.ImageModeBodyBattery</listEntry>
         </settingConfig>
     </setting>
 
@@ -14,6 +15,9 @@
             <listEntry value="1">@Strings.Picture1Name</listEntry>
             <listEntry value="2">@Strings.Picture2Name</listEntry>
             <listEntry value="3">@Strings.Picture3Name</listEntry>
+            <listEntry value="4">@Strings.Picture4Name</listEntry>
+            <listEntry value="5">@Strings.Picture5Name</listEntry>
+            <listEntry value="6">@Strings.Picture6Name</listEntry>
         </settingConfig>
     </setting>
 

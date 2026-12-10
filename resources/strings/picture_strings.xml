@@ -4,4 +4,7 @@
     <string id="Picture1Name">Day</string>
     <string id="Picture2Name">Evening</string>
     <string id="Picture3Name">Night</string>
+    <string id="Picture4Name">Energetic</string>
+    <string id="Picture5Name">Okay</string>
+    <string id="Picture6Name">Tired</string>
 </strings>

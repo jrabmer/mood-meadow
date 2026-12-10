@@ -9,11 +9,17 @@ module PictureList {
         Rez.Drawables.Picture0,
         Rez.Drawables.Picture1,
         Rez.Drawables.Picture2,
-        Rez.Drawables.Picture3
+        Rez.Drawables.Picture3,
+        Rez.Drawables.Picture4,
+        Rez.Drawables.Picture5,
+        Rez.Drawables.Picture6
     ];
 
     // Picture index for each time-of-day slot: morning, day, evening, night.
     const SLOTS = [0, 1, 2, 3];
+
+    // Picture index for each Body Battery level: energetic, okay, tired.
+    const MOODS = [4, 5, 6];
 
     const SIZE = 220;
 }

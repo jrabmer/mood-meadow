@@ -66,6 +66,10 @@ class PictureFaceView extends WatchUi.WatchFace {
     const SLOT_EVENING = 2;
     const SLOT_NIGHT = 3;
 
+    // Body Battery mode thresholds: >= HIGH energetic, >= LOW okay, else tired.
+    const MOOD_HIGH = 70;
+    const MOOD_LOW = 35;
+
     // Energy arc: from 10 o'clock counter-clockwise to 5 o'clock.
     const ARC_START = 150;
     const ARC_SPAN = 150;
@@ -275,11 +279,29 @@ class PictureFaceView extends WatchUi.WatchFace {
     }
 
     private function wantedIndex(hour as Number) as Number {
-        var index = (_imageMode == 1) ? PictureList.SLOTS[slotForHour(hour)] : _imageIndex;
+        var index = _imageIndex;
+        if (_imageMode == 1) {
+            index = PictureList.SLOTS[slotForHour(hour)];
+        } else if (_imageMode == 2) {
+            index = moodIndex(hour);
+        }
         if (index < 0 || index >= PictureList.IDS.size()) {
             index = 0;
         }
         return index;
+    }
+
+    // Body Battery mode: asleep at night, otherwise by energy level.
+    private function moodIndex(hour as Number) as Number {
+        if (slotForHour(hour) == SLOT_NIGHT) {
+            return PictureList.SLOTS[SLOT_NIGHT];
+        }
+        if (_energy >= MOOD_HIGH) {
+            return PictureList.MOODS[0];
+        } else if (_energy >= MOOD_LOW) {
+            return PictureList.MOODS[1];
+        }
+        return PictureList.MOODS[2];
     }
 
     // Loads a picture only when the wanted one differs from the loaded one.

@@ -4,5 +4,6 @@
     <string id="ImageModeTitle">Picture mode</string>
     <string id="ImageModeFixed">Always the selected picture</string>
     <string id="ImageModeTimeOfDay">Change by time of day</string>
+    <string id="ImageModeBodyBattery">Change with Body Battery</string>
     <string id="ImageIndexTitle">Picture</string>
 </strings>

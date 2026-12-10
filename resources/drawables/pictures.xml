@@ -4,4 +4,7 @@
     <bitmap id="Picture1" filename="picture_1.png" dithering="none" packingFormat="default" />
     <bitmap id="Picture2" filename="picture_2.png" dithering="none" packingFormat="default" />
     <bitmap id="Picture3" filename="picture_3.png" dithering="none" packingFormat="default" />
+    <bitmap id="Picture4" filename="picture_4.png" dithering="none" packingFormat="default" />
+    <bitmap id="Picture5" filename="picture_5.png" dithering="none" packingFormat="default" />
+    <bitmap id="Picture6" filename="picture_6.png" dithering="none" packingFormat="default" />
 </drawables>

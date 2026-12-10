@@ -45,6 +45,47 @@ def sleepy_blob(d, cx, cy, r, body, eyes_closed):
     d.ellipse([cx + r * 0.4, cy + r * 0.05, cx + r * 0.65, cy + r * 0.25], fill=(255, 160, 170))
 
 
+def mood_face(d, cx, cy, r, body, mood):
+    """Body Battery variants of the creature: happy, okay, tired."""
+    ink = (40, 30, 30)
+    lift = -40 if mood == "happy" else (12 if mood == "tired" else 0)
+    cy += lift
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=body)
+    droop = 0.25 if mood == "tired" else 0.0
+    d.ellipse([cx - r * (0.8 + droop), cy - r * (1.25 - droop * 2), cx - r * (0.35 + droop), cy - r * (0.6 - droop)], fill=body)
+    d.ellipse([cx + r * (0.35 + droop), cy - r * (1.25 - droop * 2), cx + r * (0.8 + droop), cy - r * (0.6 - droop)], fill=body)
+    ey = cy - r * 0.15
+    for ex in (cx - r * 0.35, cx + r * 0.35):
+        if mood == "happy":   # closed, smiling eyes
+            d.arc([ex - 14, ey - 12, ex + 14, ey + 10], 200, 340, fill=ink, width=6)
+        elif mood == "tired":  # half-closed eyes
+            d.chord([ex - 11, ey - 11, ex + 11, ey + 11], 0, 180, fill=ink)
+            d.line([(ex - 13, ey), (ex + 13, ey)], fill=ink, width=4)
+        else:
+            d.ellipse([ex - 9, ey - 9, ex + 9, ey + 9], fill=ink)
+    if mood == "happy":
+        d.chord([cx - 22, cy + r * 0.05, cx + 22, cy + r * 0.45], 0, 180, fill=(200, 70, 80))
+        for sx, sy in ((cx - r * 1.5, cy - r * 0.9), (cx + r * 1.4, cy - r * 1.1), (cx + r * 1.6, cy + r * 0.1)):
+            d.polygon([(sx, sy - 18), (sx + 6, sy - 6), (sx + 18, sy), (sx + 6, sy + 6),
+                       (sx, sy + 18), (sx - 6, sy + 6), (sx - 18, sy), (sx - 6, sy - 6)], fill=(255, 255, 255))
+    elif mood == "tired":
+        d.arc([cx - 14, cy + r * 0.2, cx + 14, cy + r * 0.45], 200, 340, fill=ink, width=4)
+        d.ellipse([cx + r * 0.75, cy - r * 0.55, cx + r * 0.95, cy - r * 0.2], fill=(150, 200, 255))
+    else:
+        d.arc([cx - 14, cy + r * 0.05, cx + 14, cy + r * 0.3], 20, 160, fill=ink, width=4)
+    d.ellipse([cx - r * 0.65, cy + r * 0.05, cx - r * 0.4, cy + r * 0.25], fill=(255, 160, 170))
+    d.ellipse([cx + r * 0.4, cy + r * 0.05, cx + r * 0.65, cy + r * 0.25], fill=(255, 160, 170))
+
+
+def mood_scene(name, sky_top, sky_bottom, hill1, hill2, body, mood):
+    img = gradient(sky_top, sky_bottom)
+    d = ImageDraw.Draw(img)
+    hills(d, hill1, 400, 25, 1.0)
+    hills(d, hill2, 460, 20, 3.0)
+    mood_face(d, 300, 420, 95, body, mood)
+    img.save(OUT / f"{name}.png")
+
+
 def scene(name, sky_top, sky_bottom, orb, orb_pos, hill1, hill2, body, eyes_closed, stars=False):
     img = gradient(sky_top, sky_bottom)
     d = ImageDraw.Draw(img)
@@ -79,6 +120,13 @@ def main():
           (110, 90, 110), (80, 60, 90), (230, 180, 120), eyes_closed=False)
     scene("4_night", (10, 15, 50), (40, 50, 110), (250, 245, 200), (150, 140, 55),
           (40, 70, 80), (25, 50, 60), (200, 180, 140), eyes_closed=True, stars=True)
+    # Body Battery moods (used during the day when "Change with Body Battery" is on)
+    mood_scene("5_energetic", (255, 200, 90), (255, 245, 190), (130, 200, 90), (90, 170, 70),
+               (255, 215, 110), "happy")
+    mood_scene("6_okay", (120, 185, 240), (215, 235, 255), (120, 190, 110), (85, 155, 85),
+               (250, 210, 130), "okay")
+    mood_scene("7_tired", (150, 150, 185), (215, 205, 220), (120, 140, 120), (95, 115, 100),
+               (225, 195, 140), "tired")
     print(f"Wrote placeholders to {OUT}")
 
 
