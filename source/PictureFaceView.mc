@@ -3,12 +3,21 @@ import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
+import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
-// Picture + time + date + steps / heart rate / battery.
+// Layout:
+//   * date and a large time at the top,
+//   * a big round picture in the lower left,
+//   * an energy arc hugging the left edge (Body Battery, or watch battery
+//     when Body Battery isn't available),
+//   * a column of stat "pills" down the right edge: battery, heart rate,
+//     steps, and a sun/moon badge for the part of the day.
+// The background color and palette follow the time of day.
 //
 // Memory rules (PLAN.md 1.6):
 //  * Only the selected picture is loaded, and only when the selection changes.
@@ -17,22 +26,32 @@ import Toybox.WatchUi;
 class PictureFaceView extends WatchUi.WatchFace {
 
     // Fonts
-    const TIME_FONT = Graphics.FONT_NUMBER_MILD;
-    const DATE_FONT = Graphics.FONT_TINY;
-    const STAT_FONT = Graphics.FONT_XTINY;
+    const TIME_FONT = Graphics.FONT_NUMBER_MEDIUM;
+    const DATE_FONT = Graphics.FONT_XTINY;
+    const PILL_FONT = Graphics.FONT_XTINY;
     const AOD_FONT = Graphics.FONT_NUMBER_MILD;
 
-    // Colors
-    const COLOR_TIME = Graphics.COLOR_WHITE;
-    const COLOR_DATE = Graphics.COLOR_LT_GRAY;
-    const COLOR_STAT = Graphics.COLOR_WHITE;
-    const COLOR_HEART = 0xFF4060;
-    const COLOR_STEPS = 0x60C0FF;
-    const COLOR_BATTERY = 0x80E080;
-    const COLOR_BATTERY_LOW = 0xFF5030;
+    const COLOR_HEART = 0xE8475F;
+    const COLOR_BATTERY_LOW = 0xE8472E;
     const COLOR_AOD = 0x888888;
 
     const CENTER = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+    const LEFT = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+
+    // Palettes per part of the day:
+    // [background, gauge track, gauge fill / accent, main text, pill fill, pill text]
+    const THEMES = [
+        [0xF8D3B4, 0xFCE9DA, 0xE0703A, 0x5E2F18, 0xFFF6EE, 0x5E2F18], // morning: peach
+        [0xBEE3A1, 0xE4F3D6, 0x2E8B4E, 0x1D5A31, 0xF6FCEF, 0x1D5A31], // day: meadow
+        [0x6A4C8E, 0x8A70AC, 0xFFB46A, 0xFFF1E2, 0x523873, 0xFFF1E2], // evening: dusk
+        [0x15224F, 0x2C3D77, 0x8DB6FF, 0xE6EEFF, 0x24356D, 0xE6EEFF]  // night: navy
+    ];
+    const T_BG = 0;
+    const T_TRACK = 1;
+    const T_ACCENT = 2;
+    const T_TEXT = 3;
+    const T_PILL = 4;
+    const T_PILL_TEXT = 5;
 
     // Always-on mode: the time moves to a different spot every minute so no
     // pixel stays lit for long (AMOLED burn-in protection).
@@ -41,25 +60,35 @@ class PictureFaceView extends WatchUi.WatchFace {
         [-14, -12], [12, 4], [-6, -14], [-4, 10]
     ];
 
-    // Time-of-day slots (indexes into PictureList.SLOTS)
+    // Time-of-day slots (indexes into PictureList.SLOTS and THEMES)
     const SLOT_MORNING = 0;
     const SLOT_DAY = 1;
     const SLOT_EVENING = 2;
     const SLOT_NIGHT = 3;
 
+    // Energy arc: from 10 o'clock counter-clockwise to 5 o'clock.
+    const ARC_START = 150;
+    const ARC_SPAN = 150;
+    const ARC_WIDTH = 12;
+
+    // Pills
+    const PILL_H = 34;
+    const PILL_GAP = 9;
+
     // Layout, computed in onLayout()
+    private var _w as Number = 0;
+    private var _h as Number = 0;
     private var _cx as Number = 0;
     private var _cy as Number = 0;
     private var _dateY as Number = 0;
+    private var _timeY as Number = 0;
     private var _picX as Number = 0;
     private var _picY as Number = 0;
-    private var _timeY as Number = 0;
-    private var _iconY as Number = 0;
-    private var _statY as Number = 0;
-    private var _colSteps as Number = 0;
-    private var _colHeart as Number = 0;
-    private var _colBattery as Number = 0;
-    private var _heartTip as Array<Graphics.Point2D> = [];
+    private var _picCx as Number = 0;
+    private var _picR as Number = 0;
+    private var _arcR as Number = 0;
+    private var _pillY as Array<Number> = [];
+    private var _pillRight as Array<Number> = [];
 
     // Settings
     private var _imageMode as Number = 0;
@@ -75,6 +104,7 @@ class PictureFaceView extends WatchUi.WatchFace {
 
     // Values refreshed once a minute
     private var _lastMinute as Number = -1;
+    private var _slot as Number = SLOT_DAY;
     private var _is24Hour as Boolean = true;
     private var _timeStr as String = "";
     private var _dateDay as Number = -1;
@@ -82,6 +112,7 @@ class PictureFaceView extends WatchUi.WatchFace {
     private var _stepsStr as String = "--";
     private var _battery as Number = 0;
     private var _batteryStr as String = "";
+    private var _energy as Number = 0;
     private var _historyHr as Number? = null;
 
     function initialize() {
@@ -106,53 +137,47 @@ class PictureFaceView extends WatchUi.WatchFace {
     }
 
     function onLayout(dc as Dc) as Void {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        _cx = w / 2;
-        _cy = h / 2;
+        _w = dc.getWidth();
+        _h = dc.getHeight();
+        _cx = _w / 2;
+        _cy = _h / 2;
+        var r = _cx;
 
-        var statH = dc.getFontHeight(STAT_FONT);
+        // Top: small date, then the big time. Both are placed by their
+        // visible glyphs, not the (padded) font boxes.
+        var dateAsc = Graphics.getFontAscent(DATE_FONT);
+        var dateDesc = Graphics.getFontDescent(DATE_FONT);
+        var dateBaseline = (_h * 0.15).toNumber();
+        _dateY = dateBaseline - (dateAsc - dateDesc) / 2;
 
-        // Font boxes have a lot of empty space above and below the digits,
-        // so the layout works with the visible glyph extents instead.
-        // Digits fill roughly the lower 3/4 of the ascent.
         var timeAsc = Graphics.getFontAscent(TIME_FONT);
         var timeDesc = Graphics.getFontDescent(TIME_FONT);
         var timeCap = (timeAsc * 0.74).toNumber();
-        var dateAsc = Graphics.getFontAscent(DATE_FONT);
-        var dateDesc = Graphics.getFontDescent(DATE_FONT);
-        var dateCap = (dateAsc * 0.74).toNumber();
-
-        // Bottom: a row of three stats with a small icon above each value.
-        _statY = (h * 0.88).toNumber();
-        _iconY = _statY - statH / 2 - 6;
-        var spacing = (w * 0.2).toNumber();
-        _colSteps = _cx - spacing;
-        _colHeart = _cx;
-        _colBattery = _cx + spacing;
-
-        // Time: digit bottom (baseline) a little above the stat icons.
-        // With VCENTER the baseline is at y + (asc - desc) / 2.
-        var timeBaseline = _iconY - 14;
+        var timeBaseline = dateBaseline + 8 + timeCap;
         _timeY = timeBaseline - (timeAsc - timeDesc) / 2;
-        var timeTop = timeBaseline - timeCap;
 
-        // Picture: as large as it was generated, right above the time.
-        _picX = _cx - PictureList.SIZE / 2;
-        _picY = timeTop - 8 - PictureList.SIZE;
+        // Picture: lower left, its top just under the time.
+        var size = PictureList.SIZE;
+        _picCx = _cx - (_w * 0.075).toNumber();
+        _picY = timeBaseline + 8;
+        _picX = _picCx - size / 2;
+        _picR = size / 2;
 
-        // Date: right above the picture.
-        var dateBaseline = _picY - 6;
-        _dateY = dateBaseline - (dateAsc - dateDesc) / 2;
-        if (dateBaseline - dateCap < (h * 0.06).toNumber()) {
-            // Not enough room above the picture: put the date over its top edge.
-            _dateY += (h * 0.06).toNumber() - (dateBaseline - dateCap);
+        // Energy arc just outside the picture, inside the screen edge.
+        _arcR = r - ARC_WIDTH / 2 - 8;
+
+        // Pills: stacked down the right side, each pushed as far right as the
+        // round screen allows at its height.
+        var first = timeBaseline + 4 + PILL_H / 2;
+        _pillY = [0, 0, 0, 0, 0];
+        _pillRight = [0, 0, 0, 0, 0];
+        for (var i = 0; i < 5; i++) {
+            var y = first + i * (PILL_H + PILL_GAP);
+            var dy = (y - _cy).abs() + PILL_H / 2;
+            var half = (dy < r) ? Math.sqrt(r * r - dy * dy).toNumber() : 0;
+            _pillY[i] = y;
+            _pillRight[i] = _cx + half - 18;
         }
-
-        // Heart icon: two circles plus this triangle.
-        var x = _colHeart;
-        var y = _iconY;
-        _heartTip = [[x - 8, y], [x + 8, y], [x, y + 9]];
     }
 
     function onShow() as Void {
@@ -165,40 +190,51 @@ class PictureFaceView extends WatchUi.WatchFace {
             refreshMinute(clock);
         }
 
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.clear();
-
         if (_lowPower && _burnInProtection) {
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+            dc.clear();
             drawAlwaysOn(dc, clock);
             return;
         }
+
+        var theme = THEMES[_slot] as Array<Number>;
+        dc.setColor(theme[T_BG], theme[T_BG]);
+        dc.clear();
+        dc.setAntiAlias(true);
+
+        drawEnergyArc(dc, theme);
 
         ensurePicture(clock.hour);
         var bitmap = _bitmap;
         if (bitmap != null) {
             dc.drawBitmap(_picX, _picY, bitmap);
+            // Soft ring around the round picture
+            dc.setPenWidth(4);
+            dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
+            dc.drawCircle(_picCx, _picY + _picR, _picR + 1);
+            dc.setPenWidth(1);
         }
 
-        dc.setColor(COLOR_DATE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(theme[T_ACCENT], Graphics.COLOR_TRANSPARENT);
         dc.drawText(_cx, _dateY, DATE_FONT, _dateStr, CENTER);
-
-        dc.setColor(COLOR_TIME, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(theme[T_TEXT], Graphics.COLOR_TRANSPARENT);
         dc.drawText(_cx, _timeY, TIME_FONT, _timeStr, CENTER);
 
-        drawStats(dc);
+        drawPills(dc, theme);
     }
 
     // ---- Once-a-minute refresh ------------------------------------------
 
     private function refreshMinute(clock as System.ClockTime) as Void {
         _lastMinute = clock.min;
+        _slot = slotForHour(clock.hour);
         _is24Hour = System.getDeviceSettings().is24Hour;
         _timeStr = formatTime(clock.hour, clock.min);
 
         var now = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         if (now.day != _dateDay) {
             _dateDay = now.day as Number;
-            _dateStr = Lang.format("$1$ $2$ $3$", [now.day_of_week, now.day, now.month]);
+            _dateStr = Lang.format("$1$ $2$ $3$", [now.day_of_week, now.day, now.month]).toUpper();
         }
 
         var activity = ActivityMonitor.getInfo();
@@ -207,6 +243,9 @@ class PictureFaceView extends WatchUi.WatchFace {
 
         _battery = System.getSystemStats().battery.toNumber();
         _batteryStr = _battery.toString() + "%";
+
+        var bb = bodyBattery();
+        _energy = (bb != null) ? bb : _battery;
 
         _historyHr = lastHeartRateFromHistory();
     }
@@ -254,7 +293,17 @@ class PictureFaceView extends WatchUi.WatchFace {
         _loadedIndex = index;
     }
 
-    // ---- Stats -----------------------------------------------------------
+    // ---- Data ------------------------------------------------------------
+
+    private function bodyBattery() as Number? {
+        if ((Toybox has :SensorHistory) && (SensorHistory has :getBodyBatteryHistory)) {
+            var sample = SensorHistory.getBodyBatteryHistory({ :period => 1 }).next();
+            if (sample != null && sample.data != null) {
+                return (sample.data as Numeric).toNumber();
+            }
+        }
+        return null;
+    }
 
     private function lastHeartRateFromHistory() as Number? {
         if (ActivityMonitor has :getHeartRateHistory) {
@@ -277,37 +326,129 @@ class PictureFaceView extends WatchUi.WatchFace {
         return _historyHr;
     }
 
-    private function drawStats(dc as Dc) as Void {
-        // Steps: two small footprints
-        dc.setColor(COLOR_STEPS, Graphics.COLOR_TRANSPARENT);
-        dc.fillEllipse(_colSteps - 4, _iconY - 1, 3, 5);
-        dc.fillEllipse(_colSteps + 4, _iconY + 2, 3, 5);
+    // ---- Drawing -----------------------------------------------------------
 
-        // Heart rate: a heart
-        dc.setColor(COLOR_HEART, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(_colHeart - 4, _iconY - 2, 4);
-        dc.fillCircle(_colHeart + 4, _iconY - 2, 4);
-        dc.fillPolygon(_heartTip);
+    private function drawEnergyArc(dc as Dc, theme as Array<Number>) as Void {
+        dc.setPenWidth(ARC_WIDTH);
+        var start = ARC_START;
+        var end = ARC_START + ARC_SPAN;
+        dc.setColor(theme[T_TRACK], Graphics.COLOR_TRANSPARENT);
+        dc.drawArc(_cx, _cy, _arcR, Graphics.ARC_COUNTER_CLOCKWISE, start, end);
+        arcCap(dc, start);
+        arcCap(dc, end);
 
-        // Battery: outline, tip and fill level
-        var low = _battery <= 15;
-        dc.setColor(low ? COLOR_BATTERY_LOW : COLOR_BATTERY, Graphics.COLOR_TRANSPARENT);
-        var bx = _colBattery - 10;
-        var by = _iconY - 5;
-        dc.drawRectangle(bx, by, 18, 11);
-        dc.fillRectangle(bx + 18, by + 3, 2, 5);
-        var fill = (14 * _battery) / 100;
-        if (fill < 1) {
-            fill = 1;
+        // Fill grows from the bottom end upwards.
+        var level = _energy;
+        if (level < 0) {
+            level = 0;
+        } else if (level > 100) {
+            level = 100;
         }
-        dc.fillRectangle(bx + 2, by + 2, fill, 7);
+        dc.setColor(theme[T_ACCENT], Graphics.COLOR_TRANSPARENT);
+        if (level > 0) {
+            var fillStart = end - (ARC_SPAN * level) / 100;
+            if (fillStart < end) {
+                dc.drawArc(_cx, _cy, _arcR, Graphics.ARC_COUNTER_CLOCKWISE, fillStart, end);
+            }
+            arcCap(dc, fillStart);
+            arcCap(dc, end);
+        }
+        dc.setPenWidth(1);
+    }
 
-        // Values
+    // Round end of the arc at the given angle (degrees, 0 = 3 o'clock, CCW).
+    private function arcCap(dc as Dc, deg as Number) as Void {
+        var rad = Math.toRadians(deg);
+        var x = _cx + (_arcR * Math.cos(rad)).toNumber();
+        var y = _cy - (_arcR * Math.sin(rad)).toNumber();
+        dc.fillCircle(x, y, ARC_WIDTH / 2);
+    }
+
+    private function drawPills(dc as Dc, theme as Array<Number>) as Void {
         var hr = heartRate();
-        dc.setColor(COLOR_STAT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_colSteps, _statY, STAT_FONT, _stepsStr, CENTER);
-        dc.drawText(_colHeart, _statY, STAT_FONT, (hr != null) ? hr.toString() : "--", CENTER);
-        dc.drawText(_colBattery, _statY, STAT_FONT, _batteryStr, CENTER);
+        var low = _battery <= 15;
+        pill(dc, theme, 0, _batteryStr, :battery, low ? COLOR_BATTERY_LOW : theme[T_ACCENT]);
+        pill(dc, theme, 1, (hr != null) ? hr.toString() : "--", :heart, COLOR_HEART);
+        pill(dc, theme, 2, _stepsStr, :steps, theme[T_ACCENT]);
+        badge(dc, theme, 3);
+    }
+
+    // A rounded pill, right-aligned to the screen edge: [icon] value
+    private function pill(dc as Dc, theme as Array<Number>, row as Number, text as String,
+                          icon as Symbol, iconColor as Number) as Void {
+        var textW = dc.getTextWidthInPixels(text, PILL_FONT);
+        var w = 14 + 22 + 6 + textW + 14;
+        var right = _pillRight[row];
+        var x = right - w;
+        var y = _pillY[row];
+        dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(x, y - PILL_H / 2, w, PILL_H, PILL_H / 2);
+
+        var ix = x + 14 + 11;
+        dc.setColor(iconColor, Graphics.COLOR_TRANSPARENT);
+        if (icon == :battery) {
+            drawBatteryIcon(dc, ix, y);
+        } else if (icon == :heart) {
+            drawHeartIcon(dc, ix, y);
+        } else {
+            drawStepsIcon(dc, ix, y);
+        }
+
+        dc.setColor(theme[T_PILL_TEXT], Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x + 14 + 22 + 6, y, PILL_FONT, text, LEFT);
+    }
+
+    // Round badge with a sun (day) or moon (night).
+    private function badge(dc as Dc, theme as Array<Number>, row as Number) as Void {
+        var rad = PILL_H / 2 + 2;
+        var x = _pillRight[row] - rad;
+        var y = _pillY[row];
+        dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x, y, rad);
+        dc.setColor(theme[T_ACCENT], Graphics.COLOR_TRANSPARENT);
+        if (_slot == SLOT_NIGHT || _slot == SLOT_EVENING) {
+            dc.fillCircle(x, y, 9);
+            dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x + 5, y - 4, 8);
+        } else {
+            dc.fillCircle(x, y, 6);
+            dc.setPenWidth(2);
+            for (var i = 0; i < 8; i++) {
+                var a = Math.toRadians(i * 45);
+                var c = Math.cos(a);
+                var s = Math.sin(a);
+                dc.drawLine(x + (9 * c).toNumber(), y + (9 * s).toNumber(),
+                            x + (13 * c).toNumber(), y + (13 * s).toNumber());
+            }
+            dc.setPenWidth(1);
+        }
+    }
+
+    private function drawBatteryIcon(dc as Dc, x as Number, y as Number) as Void {
+        var bx = x - 11;
+        var by = y - 6;
+        dc.setPenWidth(2);
+        dc.drawRoundedRectangle(bx, by, 19, 12, 3);
+        dc.setPenWidth(1);
+        dc.fillRectangle(bx + 19, by + 4, 3, 4);
+        var fill = (15 * _battery) / 100;
+        if (fill < 2) {
+            fill = 2;
+        }
+        dc.fillRectangle(bx + 2, by + 2, fill, 8);
+    }
+
+    private function drawHeartIcon(dc as Dc, x as Number, y as Number) as Void {
+        dc.fillCircle(x - 5, y - 3, 5);
+        dc.fillCircle(x + 5, y - 3, 5);
+        dc.fillPolygon([[x - 10, y - 1], [x + 10, y - 1], [x, y + 9]]);
+    }
+
+    private function drawStepsIcon(dc as Dc, x as Number, y as Number) as Void {
+        dc.fillEllipse(x - 5, y - 2, 4, 6);
+        dc.fillCircle(x - 5, y + 6, 2);
+        dc.fillEllipse(x + 5, y - 5, 4, 6);
+        dc.fillCircle(x + 5, y + 3, 2);
     }
 
     // ---- Always-on (low power) mode ---------------------------------------

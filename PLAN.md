@@ -153,5 +153,6 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
 - **1.6 Memory**: settings, time/date strings, steps, battery and history heart rate are refreshed once a minute (or on wake). Each update only re-reads the live heart rate. A 200×200 image at 8 bpp is about 40 KB, held in the graphics pool rather than the app heap.
 - **1.5 checked in the simulator:** always-on mode shows only the dim moving time, about 2.4% of pixels lit (limit 10%).
 - **1.6 measured in the simulator:** 10.5 KB of 123.9 KB app memory in use, 12.0 KB peak, 0 new allocations per `onUpdate`. All pictures share size and palette, so each costs the same.
+- **Redesign (2026-12-10):** picture-style layout, with original colors and drawing: date and large time (`FONT_NUMBER_MEDIUM`) at the top, a 220 px round picture (transparent corners) in the lower left, an energy arc along the left edge (Body Battery via `SensorHistory`, falling back to watch battery), and right-aligned pills for battery, heart rate, steps plus a sun/moon badge. Background and palette change with the time-of-day slot (peach, meadow, dusk, navy). Memory 12.4 KB in the simulator.
 - Launcher icon is now a 54×54 SVG (the fr165 launcher size), so the scaling warning is gone.
 - Not done yet: 1.7 real-watch test, 1.8 (needs your answers on extra devices).
