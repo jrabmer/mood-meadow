@@ -178,4 +178,4 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
 - Watch: upload the new beta `.iq` (Pictures setting), then in the Connect IQ phone app set Pictures = Custom, server URL `https://pictures.example.com` and the private set name; confirm the download within ~5 minutes.
 - Wear it for a day: pictures switch with Body Battery and at night.
 - Later: friends' watch models.
-- Building on a new machine: private photos are not in git. Copy `assets/private/` by hand (or build without it to get the placeholder pictures).
+- Standard (built-in) pictures are now always the default pictures from `assets/source/`; private photos come from the server (Custom). `PICTURES=private ./build.sh` still builds photos in from `assets/private/` (not in git) if ever wanted.

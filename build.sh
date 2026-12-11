@@ -2,6 +2,8 @@
 # Build PictureFace for the Forerunner 165.
 #   ./build.sh            -> bin/PictureFace.prg (debug build for simulator / sideloading)
 #   ./build.sh release    -> optimized release build
+# The built-in ("Standard") pictures are the defaults from assets/source/.
+# PICTURES=private ./build.sh uses your own pictures from assets/private/ instead.
 # Environment:
 #   CIQ_KEY   path to developer_key.der (default: ~/.garmin-keys/developer_key.der)
 #   MONKEYC   path to monkeyc (default: first one on PATH)
@@ -22,7 +24,7 @@ if ! command -v "$MONKEYC" >/dev/null 2>&1; then
 fi
 
 # Pictures and the files listing them are generated, not tracked in git.
-# Uses assets/private/ (your own pictures) if it has any, else the placeholders.
+# Default pictures from assets/source/, or assets/private/ with PICTURES=private.
 # (On Windows "python3" can be a Microsoft Store stub, so check that it really runs.)
 if [[ -z "${PYTHON:-}" ]]; then
     for candidate in python3 python py; do
@@ -36,7 +38,11 @@ if [[ -z "${PYTHON:-}" ]]; then
     echo "Python 3 with Pillow is needed to prepare the pictures (or set PYTHON)." >&2
     exit 1
 fi
-"$PYTHON" tools/prepare_images.py
+PREP=()
+if [[ "${PICTURES:-}" == "private" ]]; then
+    PREP+=(--private)
+fi
+"$PYTHON" tools/prepare_images.py "${PREP[@]}"
 
 mkdir -p bin
 EXTRA=()

@@ -22,13 +22,17 @@ Use `CIQ_KEY=/path/to/key.der ./build.sh` if your key is elsewhere.
 
 ## Pictures
 
-Put your own pictures in `assets/private/` (PNG/JPG). That folder is ignored by git, and so are the
-generated picture files, so personal photos never end up in the repository. `build.sh` runs the
-image script automatically; it uses `assets/private/` when it has pictures and the placeholders in
-`assets/source/` otherwise. You need Python 3 with Pillow (`pip install pillow`). To run it by hand:
+The pictures built into the watch face (the "Standard" setting) are the default pictures in
+`assets/source/`. Your own photos are best served from the picture server (the "Custom" setting,
+see `server/README.md`), so one build works for everyone.
+
+To build your own pictures into the face instead, put them in `assets/private/` (PNG/JPG) and run
+`PICTURES=private ./build.sh`. That folder is ignored by git, and so are the generated picture
+files, so personal photos never end up in the repository. `build.sh` runs the image script
+automatically. You need Python 3 with Pillow (`pip install pillow`). To run it by hand:
 
 ```sh
-python3 tools/prepare_images.py            # options: --size 220 --colors 128 --shape circle|rounded|square
+python3 tools/prepare_images.py            # options: --private --size 220 --colors 128 --shape circle|rounded|square
 ```
 
 This regenerates the resources, the settings list and `source/PictureList.mc`. File order sets the
