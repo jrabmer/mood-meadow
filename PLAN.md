@@ -174,6 +174,8 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
   - The simulator needs Settings → "Use Device HTTPS Requirements" turned off for a local `http://` server. A real watch needs HTTPS.
   - Still to verify on the real watch: the whole flow through the phone, and Storage limits on fr165.
 
+- **Settings simplified (2026-12-11):** the Picture mode and Picture settings are gone. The picture always follows Body Battery (night picture 21:00–5:00); settings are only Pictures (Standard/Custom), server URL and set name. Built-in pictures are four files named energetic/okay/tired/night (same order as the custom set); the morning/day/evening placeholders were removed.
+
 ### Next steps (updated 2026-12-11)
 - Done: the picture server runs at https://pictures.example.com, with pictures mounted at `/images`. The `default` set and a private set answer over HTTPS. The image now has curl and a Docker health check.
 - Watch: upload the new beta `.iq` (Pictures setting), then in the Connect IQ phone app set Pictures = Custom, server URL `https://pictures.example.com` and the private set name; confirm the download within ~5 minutes.

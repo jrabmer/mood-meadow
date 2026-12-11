@@ -1,9 +1,4 @@
 <properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
-    <!-- Index into the bundled pictures (see source/PictureList.mc). -->
-    <property id="ImageIndex" type="number">0</property>
-    <!-- 0 = fixed picture, 1 = change picture by time of day,
-         2 = change with Body Battery (night picture at night). -->
-    <property id="ImageMode" type="number">2</property>
     <!-- 0 = standard (built-in) pictures, 1 = custom pictures from ServerUrl. -->
     <property id="ImageSet" type="number">0</property>
     <!-- Picture server (server/app.py), e.g. https://pictures.example.com -->

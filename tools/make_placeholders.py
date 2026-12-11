@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Draw 4 simple, original placeholder scenes into assets/source/.
-
-Replace them with your own pictures later. File names containing
-morning / day / evening / night are used by the time-of-day mode.
+"""Draw the 4 simple, original default pictures into assets/source/:
+energetic, okay and tired (high / medium / low Body Battery) and night.
 """
 from pathlib import Path
 
@@ -112,20 +110,14 @@ def scene(name, sky_top, sky_bottom, orb, orb_pos, hill1, hill2, body, eyes_clos
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    scene("1_morning", (255, 190, 140), (255, 235, 200), (255, 230, 120), (120, 330, 70),
-          (120, 180, 90), (90, 150, 70), (250, 220, 150), eyes_closed=False)
-    scene("2_day", (80, 160, 240), (190, 225, 255), (255, 240, 90), (470, 120, 60),
-          (110, 200, 90), (70, 160, 60), (250, 210, 120), eyes_closed=False)
-    scene("3_evening", (90, 60, 140), (250, 140, 90), (255, 120, 60), (460, 360, 80),
-          (110, 90, 110), (80, 60, 90), (230, 180, 120), eyes_closed=False)
     scene("4_night", (10, 15, 50), (40, 50, 110), (250, 245, 200), (150, 140, 55),
           (40, 70, 80), (25, 50, 60), (200, 180, 140), eyes_closed=True, stars=True)
-    # Body Battery moods (used during the day when "Change with Body Battery" is on)
-    mood_scene("5_energetic", (255, 200, 90), (255, 245, 190), (130, 200, 90), (90, 170, 70),
+    # Body Battery moods, shown during the day
+    mood_scene("1_energetic", (255, 200, 90), (255, 245, 190), (130, 200, 90), (90, 170, 70),
                (255, 215, 110), "happy")
-    mood_scene("6_okay", (120, 185, 240), (215, 235, 255), (120, 190, 110), (85, 155, 85),
+    mood_scene("2_okay", (120, 185, 240), (215, 235, 255), (120, 190, 110), (85, 155, 85),
                (250, 210, 130), "okay")
-    mood_scene("7_tired", (150, 150, 185), (215, 205, 220), (120, 140, 120), (95, 115, 100),
+    mood_scene("3_tired", (150, 150, 185), (215, 205, 220), (120, 140, 120), (95, 115, 100),
                (225, 195, 140), "tired")
     print(f"Wrote placeholders to {OUT}")
 

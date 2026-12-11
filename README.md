@@ -35,10 +35,9 @@ automatically. You need Python 3 with Pillow (`pip install pillow`). To run it b
 python3 tools/prepare_images.py            # options: --private --size 220 --colors 128 --shape circle|rounded|square
 ```
 
-This regenerates the resources, the settings list and `source/PictureList.mc`. File order sets the
-order in the settings; a leading `1_` etc. is dropped from the displayed name. For the time-of-day
-mode, include `morning`, `day`, `evening` or `night` in a file name; for the Body Battery mode,
-`energetic`, `okay`, `tired` and `night`. Only use images you own.
+The face uses four pictures, found by file name: `energetic`, `okay` and `tired` are shown during
+the day for Body Battery 70+, 35–69 and below 35, and `night` from 21:00 to 5:00. The script
+regenerates the resources and `source/PictureList.mc`. Only use images you own.
 
 `tools/make_placeholders.py` recreates the bundled placeholder pictures.
 

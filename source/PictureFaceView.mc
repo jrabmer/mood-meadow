@@ -55,13 +55,13 @@ class PictureFaceView extends WatchUi.WatchFace {
     const T_PILL = 4;
     const T_PILL_TEXT = 5;
 
-    // Time-of-day slots (indexes into PictureList.SLOTS and THEMES)
+    // Time-of-day slots (indexes into THEMES)
     const SLOT_MORNING = 0;
     const SLOT_DAY = 1;
     const SLOT_EVENING = 2;
     const SLOT_NIGHT = 3;
 
-    // Body Battery mode thresholds: >= HIGH energetic, >= LOW okay, else tired.
+    // Picture by Body Battery: >= HIGH energetic, >= LOW okay, else tired.
     const MOOD_HIGH = 70;
     const MOOD_LOW = 35;
 
@@ -94,8 +94,6 @@ class PictureFaceView extends WatchUi.WatchFace {
     private var _pillRight as Array<Number> = [];
 
     // Settings
-    private var _imageMode as Number = 0;
-    private var _imageIndex as Number = 0;
     private var _imageSet as Number = 0;   // 0 = standard (built in), 1 = custom (downloaded)
 
     // Picture: only one is ever held in memory.
@@ -157,8 +155,6 @@ class PictureFaceView extends WatchUi.WatchFace {
 
     // Read the settings. Called at start and from App.onSettingsChanged().
     function loadSettings() as Void {
-        _imageMode = readNumber("ImageMode", 0);
-        _imageIndex = readNumber("ImageIndex", 0);
         _imageSet = readNumber("ImageSet", 0);
         _dlDirty = true;
     }
@@ -246,8 +242,8 @@ class PictureFaceView extends WatchUi.WatchFace {
         drawEnergyArc(dc, theme);
 
         var bitmap = null;
+        var key = moodIndex(clock.hour);
         if (_imageSet == 1) {
-            var key = customIndex(clock.hour);
             if (_dlDirty || _dlSlot != _slot || key != _dlWant) {
                 startDecode(key, theme[T_BG]);
             }
@@ -260,7 +256,7 @@ class PictureFaceView extends WatchUi.WatchFace {
             }
         }
         if (bitmap == null) {
-            ensurePicture(clock.hour);
+            ensurePicture(key);
             bitmap = _bitmap;
         }
         if (bitmap != null) {
@@ -341,48 +337,26 @@ class PictureFaceView extends WatchUi.WatchFace {
         return SLOT_NIGHT;
     }
 
-    private function wantedIndex(hour as Number) as Number {
-        var index = _imageIndex;
-        if (_imageMode == 1) {
-            index = PictureList.SLOTS[slotForHour(hour)];
-        } else if (_imageMode == 2) {
-            index = moodIndex(hour);
-        }
-        if (index < 0 || index >= PictureList.IDS.size()) {
-            index = 0;
-        }
-        return index;
-    }
-
-    // Body Battery mode: asleep at night, otherwise by energy level.
+    // Picture 0 energetic, 1 okay, 2 tired, 3 night: the night picture from
+    // 21:00 to 5:00, otherwise by Body Battery. Same order for the built-in
+    // pictures (PictureList.IDS) and the downloaded ones ("c0".."c3").
     private function moodIndex(hour as Number) as Number {
         if (slotForHour(hour) == SLOT_NIGHT) {
-            return PictureList.SLOTS[SLOT_NIGHT];
+            return 3;
         }
         if (_energy >= MOOD_HIGH) {
-            return PictureList.MOODS[0];
+            return 0;
         } else if (_energy >= MOOD_LOW) {
-            return PictureList.MOODS[1];
+            return 1;
         }
-        return PictureList.MOODS[2];
-    }
-
-    // Custom set: 0 energetic, 1 okay, 2 tired, 3 night (as downloaded).
-    private function customIndex(hour as Number) as Number {
-        if (_imageMode == 1) {
-            return slotForHour(hour);           // morning, day, evening, night
-        } else if (_imageMode == 2) {
-            if (slotForHour(hour) == SLOT_NIGHT) {
-                return 3;
-            }
-            return (_energy >= MOOD_HIGH) ? 0 : ((_energy >= MOOD_LOW) ? 1 : 2);
-        }
-        return _imageIndex % 4;
+        return 2;
     }
 
     // Loads a picture only when the wanted one differs from the loaded one.
-    private function ensurePicture(hour as Number) as Void {
-        var index = wantedIndex(hour);
+    private function ensurePicture(index as Number) as Void {
+        if (index >= PictureList.IDS.size()) {
+            index = 0;
+        }
         if (index == _loadedIndex && _bitmap != null) {
             return;
         }
