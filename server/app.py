@@ -10,7 +10,9 @@ Battery moods, in any common format:
     /images/default/night.jpg
 
     GET /sets/{set_id}/{mood}.json  -> one picture for the watch
-    GET /health                     -> "ok"
+    GET /health                     -> "ok" (not logged when it succeeds)
+    GET /                           -> short plain-text note, so browsers and
+                                       uptime probes on the bare domain get 200
 
 Each picture is center-cropped to a square, resized to PICTURE_SIZE (96)
 pixels, reduced to 16 colors and packed as 4-bit palette indexes:
@@ -22,12 +24,14 @@ About 6.3 KB per picture, which stays under the watch's ~8 KB limit for data
 coming out of a background download. Results are cached until the file changes.
 """
 import base64
+import logging
 import os
 import re
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import PlainTextResponse
 from PIL import Image, ImageOps
 
 IMAGES_DIR = Path(os.environ.get("IMAGES_DIR", "/images"))
@@ -35,6 +39,23 @@ PICTURE_SIZE = int(os.environ.get("PICTURE_SIZE", "96"))
 MOODS = ("energetic", "okay", "tired", "night")
 EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
 SET_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+
+class QuietHealthCheck(logging.Filter):
+    """Drop access-log lines for successful /health calls (the Docker
+    HEALTHCHECK hits it every 30 s). Failed checks are still logged."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 5:
+            path, status = str(args[2]).split("?", 1)[0], args[4]
+            if path == "/health" and isinstance(status, int) and 200 <= status < 300:
+                return False
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(QuietHealthCheck())
 
 app = FastAPI(title="PictureFace picture server", docs_url=None, redoc_url=None)
 
@@ -79,3 +100,13 @@ def picture(set_id: str, mood: str) -> dict:
 @app.get("/health")
 def health() -> str:
     return "ok"
+
+
+@app.get("/", response_class=PlainTextResponse)
+def root() -> str:
+    return "PictureFace picture server\n"
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    return Response(status_code=204)
