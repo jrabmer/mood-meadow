@@ -173,9 +173,9 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
   - The simulator needs Settings → "Use Device HTTPS Requirements" turned off for a local `http://` server. A real watch needs HTTPS.
   - Still to verify on the real watch: the whole flow through the phone, and Storage limits on fr165.
 
-### Next steps (2026-12-10)
-- Server: get the app running at https://pictures.example.com.
-- Server: mount a folder at `/images` and copy the `default` set and a private set (kept outside git) into it; then test `/health` and `/sets/<set>/okay.json`.
-- Watch: export a new beta `.iq` with the Pictures setting, upload it, set Pictures = Custom, the server URL and the set name in the Connect IQ phone app; confirm the download within ~5 minutes.
+### Next steps (updated 2026-12-11)
+- Done: the picture server runs at https://pictures.example.com, with pictures mounted at `/images`. The `default` set and a private set answer over HTTPS. The image now has curl and a Docker health check.
+- Watch: upload the new beta `.iq` (Pictures setting), then in the Connect IQ phone app set Pictures = Custom, server URL `https://pictures.example.com` and the private set name; confirm the download within ~5 minutes.
 - Wear it for a day: pictures switch with Body Battery and at night.
-- Later: a health check that works without curl (Python-based), friends' watch models.
+- Later: friends' watch models.
+- Building on a new machine: private photos are not in git. Copy `assets/private/` by hand (or build without it to get the placeholder pictures).
