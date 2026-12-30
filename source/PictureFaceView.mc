@@ -457,7 +457,15 @@ class PictureFaceView extends WatchUi.WatchFace {
         var h = _dlH;
         var size = PictureList.SIZE;
         var palette = _dlPalette;
-        var bdc = ref.get().getDc();
+        var buffer = ref.get() as Graphics.BufferedBitmap?;
+        if (buffer == null) {
+            // Recycled while half drawn: start over on the next update.
+            _dlWork = null;
+            _dlBytes = null;
+            _dlDirty = true;
+            return;
+        }
+        var bdc = buffer.getDc();
         var r2 = (w * w) / 4.0;
         var last = _dlRow + DECODE_ROWS;
         if (last > h) {
