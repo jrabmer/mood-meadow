@@ -2,27 +2,20 @@
 """Draw the pixel art sky backgrounds, one per part of the day.
 
 Writes resources/drawables/sky_<n>.png (0 morning, 1 day, 2 evening, 3 night;
-same order as THEMES in PictureFaceView.mc). The art is drawn on a 130 x 130
-grid and enlarged 3 times to the 390 x 390 screen. The pictures are tracked in
-git, so this only has to run again when the drawing changes.
+same order as THEMES in Device.mc). The art is drawn on a 130 x 130 grid and
+enlarged 3 times to the 390 x 390 screen. The Forerunner 745 (240 x 240, 64
+colors) gets its own version, a 120 x 120 grid enlarged 2 times, in
+resources-fr745/drawables/. The pictures are tracked in git, so this only has
+to run again when the drawing changes.
 """
 import math
 import random
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image
 
-OUT = Path(__file__).resolve().parent.parent / "resources" / "drawables"
-GRID = 130
-SCALE = 3
-
-# Sky colors from top to bottom; the theme background; stars; cloud and its shade
-SKIES = [
-    ((0xFBC3A6, 0xF8D3B4, 0xFCE3C4), 0xF8D3B4, 0xFFF6E6, (0xFFF3E6, 0xF9D9C4)),
-    ((0xA9DCEB, 0xBCE6DC, 0xBEE3A1), 0xBEE3A1, 0xF4FFFF, (0xFFFFFF, 0xDDF1F0)),
-    ((0x553C80, 0x6A4C8E, 0x8E5C94), 0x6A4C8E, 0xFFD9A0, (0x9A78B8, 0x7F5FA3)),
-    ((0x101A40, 0x15224F, 0x25346F), 0x15224F, 0xFFF0B8, (0x3C4F90, 0x2C3D77)),
-]
+ROOT = Path(__file__).resolve().parent.parent
 
 # A main color, B shade, C bright center
 SPRITES = {
@@ -34,21 +27,77 @@ SPRITES = {
     "small star": [".A.", "ACA", ".A."],
     "dot": ["A"],
 }
-CLOUDS = [
-    ("cloud", 13, 50), ("small cloud", 103, 31), ("cloud", 106, 41), ("small cloud", 58, 3),
-    ("small cloud", 84, 104), ("cloud", 112, 68), ("small cloud", 90, 81),
-    ("small cloud", 16, 19), ("cloud", 92, 95), ("small cloud", 100, 16),
-]
-# Kept free of stars, so the date and the time stay easy to read (x0, y0, x1, y1)
-QUIET = [(38, 11, 92, 21), (28, 20, 105, 48)]
-# The energy arc (drawEnergyArc in the view), with a little room around it:
-# distance from the center, and start and end in degrees (0 = 3 o'clock, CCW)
-ARC = (57, 64, 146, 304)
-# Stars half covered by these look broken: the pills and the badge as boxes,
-# and the round picture as center and radius
-PILLS = [(86, 50, 122, 61), (94, 64, 123, 76), (75, 78, 119, 90), (98, 93, 111, 105)]
-PICTURE = (55.3, 85.3, 39)
 DITHER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+
+@dataclass
+class Screen:
+    out: Path
+    grid: int
+    scale: int
+    # Per part of the day: sky colors from top to bottom; stars (on
+    # FR165 mixed with the theme's background color); cloud and its shade. All positions below are in grid pixels.
+    skies: list
+    clouds: list
+    # Kept free of stars, so the date and the time stay easy to read (x0, y0, x1, y1)
+    quiet: list
+    # The energy arc (drawEnergyArc in the view), with a little room around it:
+    # distance from the center, and start and end in degrees (0 = 3 o'clock, CCW)
+    arc: tuple
+    # Stars half covered by these look broken: the pills and the badge as boxes,
+    # and the round picture as center and radius
+    pills: list
+    picture: tuple
+    # Theme background per part of the day, mixed into the stars
+    backgrounds: tuple = ()
+    # Only colors the screen has: no mixed colors, dithered in screen pixels
+    limited: bool = False
+
+
+FR165 = Screen(
+    out=ROOT / "resources" / "drawables",
+    grid=130,
+    scale=3,
+    skies=[
+        ((0xFBC3A6, 0xF8D3B4, 0xFCE3C4), 0xFFF6E6, (0xFFF3E6, 0xF9D9C4)),
+        ((0xA9DCEB, 0xBCE6DC, 0xBEE3A1), 0xF4FFFF, (0xFFFFFF, 0xDDF1F0)),
+        ((0x553C80, 0x6A4C8E, 0x8E5C94), 0xFFD9A0, (0x9A78B8, 0x7F5FA3)),
+        ((0x101A40, 0x15224F, 0x25346F), 0xFFF0B8, (0x3C4F90, 0x2C3D77)),
+    ],
+    clouds=[
+        ("cloud", 13, 50), ("small cloud", 103, 31), ("cloud", 106, 41), ("small cloud", 58, 3),
+        ("small cloud", 84, 104), ("cloud", 112, 68), ("small cloud", 90, 81),
+        ("small cloud", 16, 19), ("cloud", 92, 95), ("small cloud", 100, 16),
+    ],
+    quiet=[(38, 11, 92, 21), (28, 20, 105, 48)],
+    arc=(57, 64, 146, 304),
+    pills=[(86, 50, 122, 61), (94, 64, 123, 76), (75, 78, 119, 90), (98, 93, 111, 105)],
+    picture=(55.3, 85.3, 39),
+    backgrounds=(0xF8D3B4, 0xBEE3A1, 0x6A4C8E, 0x15224F),
+)
+
+# Colors: red, green and blue can each be 00, 55, AA or FF.
+FR745 = Screen(
+    out=ROOT / "resources-fr745" / "drawables",
+    grid=120,
+    scale=2,
+    skies=[
+        ((0xFFAAAA, 0xFFFFAA), 0xFFFFFF, (0xFFFFFF, 0xFFFFAA)),
+        ((0xAAFFFF, 0xAAFFAA), 0xFFFFFF, (0xFFFFFF, 0xAAAAFF)),
+        ((0x5500AA, 0x5555AA, 0xAA55AA), 0xFFFFAA, (0xAAAAFF, 0xAA55FF)),
+        ((0x000000, 0x000055, 0x0000AA), 0xFFFFAA, (0x5555AA, 0x0055AA)),
+    ],
+    clouds=[
+        ("cloud", 11, 43), ("small cloud", 95, 27), ("cloud", 101, 34), ("small cloud", 54, 3),
+        ("small cloud", 86, 95), ("cloud", 104, 65),
+        ("small cloud", 15, 18), ("small cloud", 92, 15),
+    ],
+    quiet=[(32, 10, 88, 21), (26, 19, 96, 42)],
+    arc=(53, 59, 146, 304),
+    pills=[(76, 41, 113, 53), (84, 54, 115, 66), (72, 68, 112, 80), (93, 81, 106, 93)],
+    picture=(51, 74, 36),
+    limited=True,
+)
 
 
 def rgb(color):
@@ -59,91 +108,143 @@ def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(rgb(a), rgb(b)))
 
 
-def put(px, name, x, y, colors):
+def put(px, screen, name, x, y, colors):
     for j, row in enumerate(SPRITES[name]):
         for i, c in enumerate(row):
-            if c in colors and 0 <= x + i < GRID and 0 <= y + j < GRID:
+            if c in colors and 0 <= x + i < screen.grid and 0 <= y + j < screen.grid:
                 px[x + i, y + j] = colors[c]
 
 
-def is_quiet(x, y, size):
-    return any(x < q[2] + 1 and x + size > q[0] - 1 and y < q[3] + 1 and y + size > q[1] - 1 for q in QUIET)
+def is_quiet(screen, x, y, size):
+    return any(x < q[2] + 1 and x + size > q[0] - 1 and y < q[3] + 1 and y + size > q[1] - 1 for q in screen.quiet)
 
 
-def on_arc(name, x, y):
-    near, far, start, end = ARC
+def on_arc(screen, name, x, y):
+    near, far, start, end = screen.arc
     for j, row in enumerate(SPRITES[name]):
         for i, c in enumerate(row):
-            dx, dy = x + i + .5 - GRID / 2, y + j + .5 - GRID / 2
+            dx, dy = x + i + .5 - screen.grid / 2, y + j + .5 - screen.grid / 2
             if c != "." and near <= math.hypot(dx, dy) <= far \
                     and start <= math.degrees(math.atan2(-dy, dx)) % 360 <= end:
                 return True
     return False
 
 
-def touches_cloud(name, x, y):
+def touches_cloud(screen, name, x, y):
     w, h = len(SPRITES[name][0]), len(SPRITES[name])
     return any(x <= cx + len(SPRITES[c][0]) and x + w >= cx and y <= cy + len(SPRITES[c]) and y + h >= cy
-               for c, cx, cy in CLOUDS)
+               for c, cx, cy in screen.clouds)
 
 
-def half_covered(name, x, y):
+def half_covered(screen, name, x, y):
     w, h = len(SPRITES[name][0]), len(SPRITES[name])
-    px, py, radius = PICTURE
-    return any(x < b[2] and x + w > b[0] and y < b[3] and y + h > b[1] for b in PILLS) \
+    px, py, radius = screen.picture
+    return any(x < b[2] and x + w > b[0] and y < b[3] and y + h > b[1] for b in screen.pills) \
         or math.hypot(x + w / 2 - px, y + h / 2 - py) < radius + w / 2
 
 
-def star_positions(rnd, distance, tries=4000):
+def star_positions(screen, rnd, distance, tries=4000):
     points = []
     for _ in range(tries):
-        x, y = rnd.randrange(-3, GRID), rnd.randrange(-3, GRID)
+        x, y = rnd.randrange(-3, screen.grid), rnd.randrange(-3, screen.grid)
         if all((x - a) ** 2 + (y - b) ** 2 >= distance ** 2 for a, b in points):
             points.append((x, y))
     return points
 
 
-def draw(slot):
-    (top, middle, bottom), background, star, cloud = SKIES[slot]
-    img = Image.new("RGB", (GRID, GRID))
+def gradient(screen, stops):
+    """The sky at grid size, dithered in five steps."""
+    top, middle, bottom = stops
+    img = Image.new("RGB", (screen.grid, screen.grid))
     px = img.load()
-    rnd = random.Random(8)
-
-    # Dithered gradient in five steps
     steps = [rgb(top), mix(top, middle, .5), rgb(middle), mix(middle, bottom, .5), rgb(bottom)]
-    for y in range(GRID):
-        v = y / (GRID - 1) * 4
-        for x in range(GRID):
+    for y in range(screen.grid):
+        v = y / (screen.grid - 1) * 4
+        for x in range(screen.grid):
             up = v - int(v) > (DITHER[y % 4][x % 4] + .5) / 16
             px[x, y] = steps[min(4, int(v) + up)]
+    return img
+
+
+def limited_gradient(screen, stops):
+    """The sky at full size, dithered between the given colors only."""
+    size = screen.grid * screen.scale
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    for y in range(size):
+        v = y / (size - 1) * (len(stops) - 1)
+        for x in range(size):
+            up = v - int(v) > (DITHER[y % 4][x % 4] + .5) / 16
+            px[x, y] = rgb(stops[min(len(stops) - 1, int(v) + up)])
+    return img
+
+
+def draw(screen, slot):
+    stops, star, cloud = screen.skies[slot]
+    # Stars and clouds are drawn on a transparent layer over the sky.
+    art = Image.new("RGBA", (screen.grid, screen.grid))
+    px = art.load()
+    rnd = random.Random(8)
 
     dark = slot >= 2
-    colors = {"A": mix(background, star, .95 if dark else .85), "C": rgb(0xFFFFFF)}
-    for x, y in star_positions(rnd, 9):
-        if is_quiet(x, y, 5):
+    if screen.limited:
+        main = rgb(star)
+    else:
+        main = mix(screen.backgrounds[slot], star, .95 if dark else .85)
+    colors = {"A": main, "C": rgb(0xFFFFFF)}
+    for x, y in star_positions(screen, rnd, 9):
+        if is_quiet(screen, x, y, 5):
             continue
         k = rnd.random()
         name = "big star" if k < .12 else "star" if k < .35 else "small star" if k < .6 else "dot"
         if slot == 1 or (slot == 0 and k > .35):
             name = "dot"
-        if not (touches_cloud(name, x, y) or on_arc(name, x, y) or half_covered(name, x, y)):
-            put(px, name, x, y, colors)
+        if not (touches_cloud(screen, name, x, y) or on_arc(screen, name, x, y)
+                or half_covered(screen, name, x, y)):
+            put(px, screen, name, x, y, colors)
 
-    for name, x, y in CLOUDS:
-        assert not on_arc(name, x, y), (name, x, y)
-        put(px, name, x, y, {"A": rgb(cloud[0]), "B": rgb(cloud[1])})
-    return img
+    for name, x, y in screen.clouds:
+        assert not on_arc(screen, name, x, y), (name, x, y)
+        put(px, screen, name, x, y, {"A": rgb(cloud[0]), "B": rgb(cloud[1])})
+
+    if screen.limited:
+        img = limited_gradient(screen, stops)
+        art = art.resize(img.size, Image.NEAREST)
+    else:
+        img = gradient(screen, stops)
+    img.paste(art, mask=art.getchannel("A"))
+    count = len(img.getcolors())
+    assert count <= 16, "more than 16 colors"
+    img = img.convert("P", palette=Image.ADAPTIVE, colors=count)
+    return img.resize((screen.grid * screen.scale,) * 2, Image.NEAREST)
+
+
+def write_xml(screen, images):
+    """Resource list for a limited screen. Naming the colors makes the compiler
+    store them in 4 bits per pixel or less instead of 8, which halves the memory
+    the sky needs on the watch."""
+    lines = ["<!-- Generated by tools/make_sky.py. Do not edit by hand. -->",
+             '<drawables xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation='
+             '"https://developer.garmin.com/downloads/connect-iq/resources.xsd">']
+    for slot, img in enumerate(images):
+        lines += [f'    <bitmap id="Sky{slot}" filename="sky_{slot}.png" dithering="none">',
+                  '        <palette disableTransparency="true">']
+        lines += ["            <color>%02X%02X%02X</color>" % c for _, c in sorted(img.convert("RGB").getcolors())]
+        lines += ["        </palette>", "    </bitmap>"]
+    lines.append("</drawables>")
+    (screen.out / "skies.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main():
-    for slot in range(4):
-        img = draw(slot)
-        count = len(img.getcolors())
-        assert count <= 16, "more than 16 colors"
-        out = OUT / f"sky_{slot}.png"
-        img = img.convert("P", palette=Image.ADAPTIVE, colors=count)
-        img.resize((GRID * SCALE,) * 2, Image.NEAREST).save(out, optimize=True)
-        print(f"  {out.name}: {count} colors, {out.stat().st_size} bytes")
+    for screen in (FR165, FR745):
+        images = [draw(screen, slot) for slot in range(4)]
+        for slot, img in enumerate(images):
+            out = screen.out / f"sky_{slot}.png"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            img.save(out, optimize=True)
+            print(f"  {out.relative_to(ROOT)}: {len(img.getcolors())} colors, {out.stat().st_size} bytes")
+        if screen.limited:
+            write_xml(screen, images)
 
 
 if __name__ == "__main__":
