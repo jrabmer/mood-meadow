@@ -18,8 +18,11 @@ module Device {
     const COLOR_HEART = 0xE8475F;
     const COLOR_BATTERY_LOW = 0xE8472E;
 
-    // Color of the ring around the picture: the pill fill, see THEMES
+    // Ring around the picture: color (the pill fill, index into THEMES), width,
+    // and how far its middle is outside the picture's edge, on the 390 px design
     const RING = 4;
+    const RING_W = 4;
+    const RING_OUT = 1;
 
     // Width and height of the picture in pixels
     const PICTURE_SIZE = PictureList.SIZE;

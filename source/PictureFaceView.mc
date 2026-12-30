@@ -281,10 +281,10 @@ class PictureFaceView extends WatchUi.WatchFace {
         }
         if (bitmap != null) {
             dc.drawBitmap(_picX, _picY, bitmap);
-            // Soft ring around the round picture
-            dc.setPenWidth(px(4));
+            // Ring around the round picture
+            dc.setPenWidth(px(Device.RING_W));
             dc.setColor(theme[Device.RING], Graphics.COLOR_TRANSPARENT);
-            dc.drawCircle(_picCx, _picY + _picR, _picR + 1);
+            dc.drawCircle(_picCx, _picY + _picR, _picR + px(Device.RING_OUT));
             dc.setPenWidth(1);
         }
 

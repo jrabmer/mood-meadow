@@ -181,9 +181,11 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
 - **Forerunner 745 (2026-12-30):** added as a third product (`fr745`), `minApiLevel` lowered to 3.3.0. The picture server is unchanged.
   - Facts from `compiler.json`: Connect IQ 3.3.1, 240 x 240 MIP screen, 64 colors, no alpha blending, 96 KB for a watch face, 64 KB for the background process.
   - No graphics pool before Connect IQ 4: the sky, the picture and buffered bitmaps all count towards the 96 KB. Naming the colors in the `<bitmap>` makes the compiler store 2 or 4 bits per pixel, without that the sky alone needs 57 KB.
-  - Downloaded photos are mixed from the 64 colors with a 4 x 4 dither (`source-mip/Device.mc`). Copying runs from prebuilt dither strips keeps this to about 3 updates per photo; pixel by pixel it took 9.
+  - Downloaded photos are mixed from the 64 colors with a 2 x 2 dither (`source-mip/Device.mc`; 4 x 4 matched colors better but looked grainy). Copying runs from prebuilt dither strips keeps this to about 2 updates per photo; pixel by pixel it took 9.
   - No complications before 4.2, so Body Battery comes from `SensorHistory`.
   - No burn-in protection, so the full face stays on in low power mode, updated once a minute. The previous picture stays until a new photo is complete.
+  - Look: skies have at most 4 colors, the default pictures have their own flat drawings (`assets/source-fr745/`), and the ring around the picture has its own dark (at night light) color per part of the day. The picture is 130 px and steps from 10000 are shown as `12.3k`, so the pills stay clear of it (3 px at 99999 steps).
+  - Measured in the simulator's memory view (limit 91.9 KB): 42.7 KB in use; peak 46.9 KB with standard pictures and 63.0 KB when custom photos change, both including about 3 KB of test code. The version before peaked at about 82 KB in the evening and at night.
 
 ### Next steps (updated 2026-12-11)
 - Done: the picture server runs at https://pictures.example.com, with pictures mounted at `/images`. The `default` set and a private set answer over HTTPS. The image now has curl and a Docker health check.

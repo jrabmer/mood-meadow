@@ -7,20 +7,25 @@ import Toybox.Math;
 module Device {
 
     // Palettes per part of the day, only colors the screen has:
-    // [background, gauge track, gauge fill / accent, main text, pill fill, pill text]
+    // [background, gauge track, gauge fill / accent, main text, pill fill, pill text,
+    //  ring around the picture]
     const THEMES = [
-        [0xFFAAAA, 0xFFFFFF, 0xAA5500, 0x550000, 0xFFFFFF, 0x550000], // morning: peach
-        [0xAAFFAA, 0xFFFFFF, 0x005555, 0x005500, 0xFFFFFF, 0x005500], // day: meadow
-        [0x5555AA, 0xAAAAFF, 0xFFAA55, 0xFFFFFF, 0x550055, 0xFFFFFF], // evening: dusk
-        [0x000055, 0x5555AA, 0x55AAFF, 0xFFFFFF, 0x0055AA, 0xFFFFFF]  // night: navy
+        [0xFFAAAA, 0xFFFFFF, 0xAA5500, 0x550000, 0xFFFFFF, 0x550000, 0x550000], // morning: peach
+        [0xAAFFAA, 0xFFFFFF, 0x005555, 0x005500, 0xFFFFFF, 0x005500, 0x005500], // day: meadow
+        [0x5555AA, 0xAAAAFF, 0xFFAA55, 0xFFFFFF, 0x550055, 0xFFFFFF, 0x000055], // evening: dusk
+        [0x000055, 0x5555AA, 0x55AAFF, 0xFFFFFF, 0x0055AA, 0xFFFFFF, 0x55AAFF]  // night: navy
     ];
 
     const COLOR_HEART = 0xFF0055;
     const COLOR_BATTERY_LOW = 0xFF0000;
 
-    // Color of the ring around the picture: the accent, see THEMES. The pill
-    // fill is too close to the sky and the pictures in these few colors.
-    const RING = 2;
+    // Ring around the picture. Its color (index into THEMES) stands out from
+    // the sky and from the pictures' edges: with these few colors the pill fill
+    // or the accent can be nearly the same as one of them. Width, and how far
+    // its middle is outside the picture's edge, on the 390 px design.
+    const RING = 6;
+    const RING_W = 5;
+    const RING_OUT = 0;
 
     // Width and height of the picture in pixels, a little less than on the
     // 390 px design so that the steps fit beside it.
@@ -28,7 +33,7 @@ module Device {
 
     // Pills: distance to the screen edge, space at both ends, icon widths,
     // space between icon and text. On the 390 px design, like in the view.
-    const PILL_MARGIN = 8;
+    const PILL_MARGIN = 6;
     const PILL_PAD = 8;
     const ICON_W = 22;
     const STEPS_ICON_W = 16;
