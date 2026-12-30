@@ -7,14 +7,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py .
+COPY *.py ./
 
 # Picture sets: mount a folder with one subfolder per set (see app.py).
+# ADMIN_PASSWORD turns on the upload page at /admin (set it on the server).
 ENV IMAGES_DIR=/images \
     PICTURE_SIZE=96
 VOLUME ["/images"]
 
-RUN useradd --system --no-create-home pictureface
+# Fixed uid so the host folder can be chowned to it for uploads (see README).
+RUN useradd --system --uid 10001 --no-create-home pictureface
 USER pictureface
 
 EXPOSE 8000

@@ -25,10 +25,27 @@ and caches the result until a file changes. Set names may use letters, digits,
 ```sh
 docker build -t pictureface-server server/
 docker run -d --name pictureface -p 8000:8000 \
-  -v /path/to/images:/images:ro --restart unless-stopped pictureface-server
+  -e ADMIN_PASSWORD=change-me \
+  -v /path/to/images:/images --restart unless-stopped pictureface-server
 ```
 
 Check it: `curl https://your-domain/sets/default/okay.json`
+
+## Upload page
+
+Set `ADMIN_PASSWORD` (an environment variable) to turn
+on a password-protected page at `https://your-domain/admin`. There you can
+create sets (empty name gives a random, hard-to-guess one), upload or replace
+any of the four pictures, see each one as the watch will get it, and delete a
+set (it is moved to `<images>/.trash/`, not erased). Without the variable the
+page answers 404. Changing the password signs everyone out.
+
+The page writes into the pictures folder, so mount it **read-write** (no
+`:ro`) and let the container user write there. The container runs as uid
+10001, so on the host run `sudo chown -R 10001 /path/to/images`.
+
+Uploads up to 25 MB (`MAX_UPLOAD_MB`), JPEG, PNG, WebP, GIF or BMP. iPhone
+HEIC photos are not supported: export them as JPEG first.
 
 ## Watch settings (Connect IQ app on the phone)
 
@@ -43,7 +60,7 @@ saved, and again only if the URL or set name changes.
 
 ```sh
 pip install -r server/requirements.txt
-IMAGES_DIR=./images uvicorn app:app --app-dir server --port 8000
+IMAGES_DIR=./images ADMIN_PASSWORD=test uvicorn app:app --app-dir server --port 8000
 ```
 
 In the simulator, turn off Settings > Use Device HTTPS Requirements to use
