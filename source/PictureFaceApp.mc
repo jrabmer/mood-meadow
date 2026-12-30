@@ -17,6 +17,7 @@ class PictureFaceApp extends Application.AppBase {
     static const KEY_SET = "cSet";
     static const KEY_STATUS = "cStatus"; // last result: 200, or the error code
     const RETRY_SECONDS = 30 * 60;
+    const RETRY_404_SECONDS = 6 * 60 * 60;
 
     private var _view as PictureFaceView?;
 
@@ -105,27 +106,29 @@ class PictureFaceApp extends Application.AppBase {
     // Result of the background download, delivered to the foreground.
     (:typecheck(disableBackgroundCheck))
     function onBackgroundData(data as Application.PersistableType) as Void {
-        var stop = false;
+        var retry = RETRY_SECONDS; // phone offline, server down, ...
         if (data instanceof Dictionary) {
             var done = data.get("done");
             if (done != null) {
                 Storage.setValue(KEY_SET, done as String);
                 Storage.setValue(KEY_STATUS, 200);
-                stop = true;
+                retry = 0;
             } else {
                 var error = data.get("error");
                 Storage.setValue(KEY_STATUS, error as Number);
-                // 404: there is no such set. Asking again won't help until
-                // the settings change (or the face is started again).
-                stop = (error == 404);
+                // 404: most likely there is no such set, so ask rarely. Not
+                // never: an unreachable server can be reported as 404 too.
+                // A settings change or a restart of the face asks right away.
+                if (error == 404) {
+                    retry = RETRY_404_SECONDS;
+                }
             }
         }
-        if (stop) {
+        if (retry == 0) {
             Background.deleteTemporalEvent();
         } else {
-            // Phone offline, server down, ...: try again in 30 minutes.
             try {
-                Background.registerForTemporalEvent(Time.now().add(new Time.Duration(RETRY_SECONDS)));
+                Background.registerForTemporalEvent(Time.now().add(new Time.Duration(retry)));
             } catch (e) {
             }
         }
