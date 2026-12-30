@@ -59,8 +59,8 @@ aren't logged, so keep access logs off in the reverse proxy.
 ## What must be reachable from outside
 
 Only `/sets/`, `/privacy` and `/health`. Keep `/admin` inside your own network.
-Don't keep a set with photos under a name that can be guessed, such as
-`default`.
+Don't keep photos in a set whose name can be guessed, such as `default`: that
+one holds the drawn pictures, also for Garmin's reviewers.
 
 ## Watch settings (Connect IQ app on the phone)
 

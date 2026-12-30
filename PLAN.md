@@ -188,7 +188,7 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
   - Measured in the simulator's memory view (limit 91.9 KB): 42.7 KB in use; peak 46.9 KB with standard pictures and 63.0 KB when custom photos change, both including about 3 KB of test code. The version before peaked at about 82 KB in the evening and at night.
 
 ### Next steps (updated 2026-12-11)
-- Done: the picture server runs at https://pictures.example.com, with pictures mounted at `/images`. The `default` set and a private set answer over HTTPS. The image now has curl and a Docker health check.
+- Done: the picture server runs at https://pictures.example.com, with pictures mounted at `/images`. The image has curl and a Docker health check.
 - Watch: upload the new beta `.iq` (Pictures setting), then in the Connect IQ phone app set Pictures = Custom, server URL `https://pictures.example.com` and the private set name; confirm the download within ~5 minutes.
 - Wear it for a day: pictures switch with Body Battery and at night.
 - Later: friends' watch models.

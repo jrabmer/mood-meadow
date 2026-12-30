@@ -27,7 +27,7 @@ What you see:
 
 On watches without a Body Battery value the arc shows the watch battery instead. On the Forerunner 165 the screen goes dark when you lower your arm.
 
-No ads, no account, no tracking. Your health data never leaves the watch.
+No ads, no account, no tracking, and the source code is open. Your health data never leaves the watch.
 
 About the "Pictures" setting: leave it on Standard. "Personal" shows a private picture set and only works with a picture code that I give to friends. Without a code nothing is downloaded.
 
@@ -42,7 +42,7 @@ First release.
 
 ## Note for the reviewers
 
-Garmin asks that features aren't hidden from review. If there is a field for notes, give them a code of a picture set made for this, with the default pictures and none of your photos.
+Garmin asks that features aren't hidden from review. If there is a field for notes, give them the picture code `default`. That set on the server holds only the drawn default pictures (checked 2026-12-30). Keep it that way.
 
 ## App ids
 

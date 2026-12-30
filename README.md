@@ -71,3 +71,7 @@ Set **Pictures** to **Custom (from server)** in the watch face settings and
 enter your **Picture server URL** and **Picture set name**. The watch then
 downloads four pictures (energetic, okay, tired, night) once and keeps them.
 See [server/README.md](server/README.md) for the FastAPI server and Dockerfile.
+
+## License
+
+[MIT](LICENSE), code and drawn pictures alike. Not affiliated with Garmin.
