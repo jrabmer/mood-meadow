@@ -178,6 +178,13 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
 
 - **Sky background (2026-12-30, picked from four drafts):** a full-screen pixel art sky per part of the day (`resources/drawables/sky_0..3.png`, drawn by `tools/make_sky.py`, original art, at most 9 colors) replaces the plain color. Only the current one is loaded. The date and time area has no stars or clouds.
 
+- **Forerunner 745 (2026-12-30):** added as a third product (`fr745`), `minApiLevel` lowered to 3.3.0. The picture server is unchanged.
+  - Facts from `compiler.json`: Connect IQ 3.3.1, 240 x 240 MIP screen, 64 colors, no alpha blending, 96 KB for a watch face, 64 KB for the background process.
+  - No graphics pool before Connect IQ 4: the sky, the picture and buffered bitmaps all count towards the 96 KB. Naming the colors in the `<bitmap>` makes the compiler store 2 or 4 bits per pixel, without that the sky alone needs 57 KB.
+  - Downloaded photos are mixed from the 64 colors with a 4 x 4 dither (`source-mip/Device.mc`). Copying runs from prebuilt dither strips keeps this to about 3 updates per photo; pixel by pixel it took 9.
+  - No complications before 4.2, so Body Battery comes from `SensorHistory`.
+  - No burn-in protection, so the full face stays on in low power mode, updated once a minute. The previous picture stays until a new photo is complete.
+
 ### Next steps (updated 2026-12-11)
 - Done: the picture server runs at https://pictures.example.com, with pictures mounted at `/images`. The `default` set and a private set answer over HTTPS. The image now has curl and a Docker health check.
 - Watch: upload the new beta `.iq` (Pictures setting), then in the Connect IQ phone app set Pictures = Custom, server URL `https://pictures.example.com` and the private set name; confirm the download within ~5 minutes.

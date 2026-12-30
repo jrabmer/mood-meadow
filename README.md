@@ -1,10 +1,10 @@
 # PictureFace
 
-Custom picture watch face for the Garmin Forerunner 165. See [PLAN.md](PLAN.md) for the full plan and current status.
+Custom picture watch face for the Garmin Forerunner 165, 165 Music and 745. See [PLAN.md](PLAN.md) for the full plan and current status.
 
 ## Setup
 
-1. Install the Connect IQ SDK Manager, then use it to install the latest SDK and the **Forerunner 165** device.
+1. Install the Connect IQ SDK Manager, then use it to install the latest SDK and the **Forerunner 165** and **Forerunner 745** devices.
 2. Install the **Monkey C** extension in VS Code.
 3. Create a developer key outside the repo (once): `tools/gen_key.sh` → `~/.garmin-keys/developer_key.der`.
    Back this key up. Store updates must be signed with the same key.
@@ -16,9 +16,22 @@ Custom picture watch face for the Garmin Forerunner 165. See [PLAN.md](PLAN.md) 
 ./build.sh                          # -> bin/PictureFace.prg
 connectiq &                         # start the simulator
 monkeydo bin/PictureFace.prg fr165  # load into the simulator
+
+DEVICE=fr745 ./build.sh             # -> bin/PictureFace-fr745.prg
+./build.sh iq                       # -> bin/PictureFace.iq, all watches, for the store
 ```
 
 Use `CIQ_KEY=/path/to/key.der ./build.sh` if your key is elsewhere.
+
+## Watches
+
+`source/` and `resources/` are shared, with sizes given for the 390 px screen of the Forerunner 165
+and scaled to other screens. What depends on the watch is separate (see `monkey.jungle`):
+
+* `source-amoled/Device.mc`: Forerunner 165, colors and Connect IQ 5 functions
+* `source-mip/Device.mc`: Forerunner 745, colors from its 64-color palette and Connect IQ 3.3 functions
+* `resources-fr745/`: 240 px skies (`tools/make_sky.py`) and pictures (`tools/prepare_images.py`)
+  in those 64 colors
 
 ## Pictures
 
