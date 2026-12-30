@@ -50,7 +50,8 @@ class Screen:
     picture: tuple
     # Theme background per part of the day, mixed into the stars
     backgrounds: tuple = ()
-    # Only colors the screen has: no mixed colors, dithered in screen pixels
+    # Only colors the screen has, and at most 4 per sky: that takes 2 bits per
+    # pixel, 14 KB, which matters on a watch with 96 KB for the face
     limited: bool = False
 
 
@@ -84,8 +85,8 @@ FR745 = Screen(
     skies=[
         ((0xFFAAAA, 0xFFFFAA), 0xFFFFFF, (0xFFFFFF, 0xFFFFAA)),
         ((0xAAFFFF, 0xAAFFAA), 0xFFFFFF, (0xFFFFFF, 0xAAAAFF)),
-        ((0x5500AA, 0x5555AA, 0xAA55AA), 0xFFFFAA, (0xAAAAFF, 0xAA55FF)),
-        ((0x000000, 0x000055, 0x0000AA), 0xFFFFAA, (0x5555AA, 0x0055AA)),
+        ((0x5555AA, 0xAA55AA), 0xFFFFAA, (0xAAAAFF, 0xAA55AA)),
+        ((0x000055, 0x0000AA), 0xFFFFAA, (0x5555AA, 0x0000AA)),
     ],
     clouds=[
         ("cloud", 11, 43), ("small cloud", 95, 27), ("cloud", 101, 34), ("small cloud", 54, 3),
@@ -94,8 +95,8 @@ FR745 = Screen(
     ],
     quiet=[(32, 10, 88, 21), (26, 19, 96, 42)],
     arc=(53, 59, 146, 304),
-    pills=[(76, 41, 113, 53), (84, 54, 115, 66), (72, 68, 112, 80), (93, 81, 106, 93)],
-    picture=(51, 74, 36),
+    pills=[(82, 41, 115, 52), (89, 54, 118, 66), (85, 68, 115, 79), (95, 81, 109, 93)],
+    picture=(51, 73, 35),
     limited=True,
 )
 
@@ -167,15 +168,19 @@ def gradient(screen, stops):
 
 
 def limited_gradient(screen, stops):
-    """The sky at full size, dithered between the given colors only."""
+    """The sky at full size from two colors: flat at the top and the bottom,
+    with a calm 2 x 2 pattern in between. Finer steps look grainy."""
+    top, bottom = (rgb(c) for c in stops)
     size = screen.grid * screen.scale
-    img = Image.new("RGB", (size, size))
+    img = Image.new("RGB", (size, size), top)
     px = img.load()
+    order = ((0, 2), (3, 1))
     for y in range(size):
-        v = y / (size - 1) * (len(stops) - 1)
+        # Five zones: 0 to 4 of the 4 pixels in a block have the bottom color
+        zone = y * 5 // size
         for x in range(size):
-            up = v - int(v) > (DITHER[y % 4][x % 4] + .5) / 16
-            px[x, y] = rgb(stops[min(len(stops) - 1, int(v) + up)])
+            if order[y % 2][x % 2] < zone:
+                px[x, y] = bottom
     return img
 
 
@@ -191,7 +196,7 @@ def draw(screen, slot):
         main = rgb(star)
     else:
         main = mix(screen.backgrounds[slot], star, .95 if dark else .85)
-    colors = {"A": main, "C": rgb(0xFFFFFF)}
+    colors = {"A": main, "C": main if screen.limited else rgb(0xFFFFFF)}
     for x, y in star_positions(screen, rnd, 9):
         if is_quiet(screen, x, y, 5):
             continue
@@ -214,7 +219,7 @@ def draw(screen, slot):
         img = gradient(screen, stops)
     img.paste(art, mask=art.getchannel("A"))
     count = len(img.getcolors())
-    assert count <= 16, "more than 16 colors"
+    assert count <= (4 if screen.limited else 16), "too many colors"
     img = img.convert("P", palette=Image.ADAPTIVE, colors=count)
     return img.resize((screen.grid * screen.scale,) * 2, Image.NEAREST)
 

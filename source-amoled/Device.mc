@@ -18,6 +18,24 @@ module Device {
     const COLOR_HEART = 0xE8475F;
     const COLOR_BATTERY_LOW = 0xE8472E;
 
+    // Color of the ring around the picture: the pill fill, see THEMES
+    const RING = 4;
+
+    // Width and height of the picture in pixels
+    const PICTURE_SIZE = PictureList.SIZE;
+
+    // Pills: distance to the screen edge, space at both ends, icon widths,
+    // space between icon and text. On the 390 px design, like in the view.
+    const PILL_MARGIN = 18;
+    const PILL_PAD = 14;
+    const ICON_W = 22;
+    const STEPS_ICON_W = 22;
+    const PILL_ICON_GAP = 6;
+
+    function formatSteps(steps as Number) as String {
+        return steps.toString();
+    }
+
     // Buffered bitmaps live in the graphics pool, behind a reference.
     typedef Photo as Graphics.BufferedBitmapReference;
 

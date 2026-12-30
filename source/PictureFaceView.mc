@@ -191,7 +191,7 @@ class PictureFaceView extends WatchUi.WatchFace {
         var r = _cx;
         _arcW = px(ARC_WIDTH);
         _pillH = px(PILL_H);
-        _picSize = px(PictureList.SIZE);
+        _picSize = Device.PICTURE_SIZE;
 
         // Top: small date, then the big time. Both are placed by their
         // visible glyphs, not the (padded) font boxes.
@@ -226,7 +226,7 @@ class PictureFaceView extends WatchUi.WatchFace {
             var dy = (y - _cy).abs() + _pillH / 2;
             var half = (dy < r) ? Math.sqrt(r * r - dy * dy).toNumber() : 0;
             _pillY[i] = y;
-            _pillRight[i] = _cx + half - px(18);
+            _pillRight[i] = _cx + half - px(Device.PILL_MARGIN);
         }
     }
 
@@ -283,7 +283,7 @@ class PictureFaceView extends WatchUi.WatchFace {
             dc.drawBitmap(_picX, _picY, bitmap);
             // Soft ring around the round picture
             dc.setPenWidth(px(4));
-            dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
+            dc.setColor(theme[Device.RING], Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(_picCx, _picY + _picR, _picR + 1);
             dc.setPenWidth(1);
         }
@@ -316,7 +316,7 @@ class PictureFaceView extends WatchUi.WatchFace {
 
         var activity = ActivityMonitor.getInfo();
         var steps = activity.steps;
-        _stepsStr = (steps != null) ? steps.toString() : "--";
+        _stepsStr = (steps != null) ? Device.formatSteps(steps) : "--";
 
         _battery = System.getSystemStats().battery.toNumber();
         _batteryStr = _battery.toString() + "%";
@@ -603,9 +603,10 @@ class PictureFaceView extends WatchUi.WatchFace {
     private function pill(dc as Dc, theme as Array<Number>, row as Number, text as String,
                           icon as Symbol, iconColor as Number) as Void {
         var textW = dc.getTextWidthInPixels(text, PILL_FONT);
-        var pad = px(14);
-        var iconW = px(22);
-        var w = pad + iconW + px(6) + textW + pad;
+        var pad = px(Device.PILL_PAD);
+        var iconW = px((icon == :steps) ? Device.STEPS_ICON_W : Device.ICON_W);
+        var gap = px(Device.PILL_ICON_GAP);
+        var w = pad + iconW + gap + textW + pad;
         var right = _pillRight[row];
         var x = right - w;
         var y = _pillY[row];
@@ -623,7 +624,7 @@ class PictureFaceView extends WatchUi.WatchFace {
         }
 
         dc.setColor(theme[T_PILL_TEXT], Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + pad + iconW + px(6), y, PILL_FONT, text, LEFT);
+        dc.drawText(x + pad + iconW + gap, y, PILL_FONT, text, LEFT);
     }
 
     // Round badge with a sun (day) or moon (night).

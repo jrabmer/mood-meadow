@@ -18,6 +18,33 @@ module Device {
     const COLOR_HEART = 0xFF0055;
     const COLOR_BATTERY_LOW = 0xFF0000;
 
+    // Color of the ring around the picture: the accent, see THEMES. The pill
+    // fill is too close to the sky and the pictures in these few colors.
+    const RING = 2;
+
+    // Width and height of the picture in pixels, a little less than on the
+    // 390 px design so that the steps fit beside it.
+    const PICTURE_SIZE = PictureList.SIZE_745;
+
+    // Pills: distance to the screen edge, space at both ends, icon widths,
+    // space between icon and text. On the 390 px design, like in the view.
+    const PILL_MARGIN = 8;
+    const PILL_PAD = 8;
+    const ICON_W = 22;
+    const STEPS_ICON_W = 16;
+    const PILL_ICON_GAP = 5;
+
+    // Five digits don't fit beside the picture: 12345 is shown as 12.3k.
+    function formatSteps(steps as Number) as String {
+        if (steps < 10000) {
+            return steps.toString();
+        }
+        if (steps < 100000) {
+            return (steps / 1000) + "." + (steps % 1000) / 100 + "k";
+        }
+        return (steps / 1000) + "k";
+    }
+
     // Connect IQ 3 has no graphics pool: buffered bitmaps are ordinary objects
     // in the app's own memory, and are never recycled.
     typedef Photo as Graphics.BufferedBitmap;
@@ -41,7 +68,7 @@ module Device {
     // left for the other drawing and as a margin. createBrushes() takes
     // WORK_START of them in the first update.
     const WORK_PER_UPDATE = 130000;
-    const WORK_START = 100000;
+    const WORK_START = 60000;
 
     // Most colors a decoded photo has besides transparent: 4 bits per pixel, so
     // the photo on screen and the next one being decoded fit into memory
@@ -54,9 +81,9 @@ module Device {
     // much faster than drawing the photo pixel by pixel.
     typedef Brushes as Graphics.BufferedBitmap;
 
-    // Height of a strip: the mix repeats every 4 rows, and one more row lets
-    // a block of 2 rows start on the last of them.
-    const STRIP_H = 5;
+    // Height of a strip: the mix repeats every 2 rows, and one more row lets
+    // a block of 2 rows start on the second of them.
+    const STRIP_H = 3;
 
     function createBrushes(palette as Array<Number>, size as Number) as Brushes {
         var colors = mixColors(palette);
@@ -67,39 +94,40 @@ module Device {
             }
         }
         var height = palette.size() * STRIP_H;
-        // The first 4 columns, then copies of them
-        var tile = new Graphics.BufferedBitmap({ :width => 4, :height => height, :palette => entries });
+        // The first 2 columns, then copies of them
+        var tile = new Graphics.BufferedBitmap({ :width => 2, :height => height, :palette => entries });
         var dc = tile.getDc();
         for (var y = 0; y < height; y++) {
-            var from = (y / STRIP_H) * 16 + ((y % STRIP_H) % 4) * 4;
-            for (var x = 0; x < 4; x++) {
+            var from = (y / STRIP_H) * 4 + ((y % STRIP_H) % 2) * 2;
+            for (var x = 0; x < 2; x++) {
                 dc.setColor(colors[from + x], Graphics.COLOR_TRANSPARENT);
                 dc.drawPoint(x, y);
             }
         }
         var strips = new Graphics.BufferedBitmap({ :width => size, :height => height, :palette => entries });
         dc = strips.getDc();
-        for (var x = 0; x < size; x += 4) {
+        for (var x = 0; x < size; x += 2) {
             dc.drawBitmap(x, 0, tile);
         }
         return strips;
     }
 
-    // Order in which the pixels of a 4 x 4 block turn to the brighter color
-    const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    // Order in which the pixels of a 2 x 2 block turn to the brighter color.
+    // Larger blocks match colors better, but look grainy.
+    const DITHER = [0, 2, 3, 1];
 
-    // 16 entries per palette color: what to draw at each place of a 4 x 4 block.
+    // 4 entries per palette color: what to draw at each place of a 2 x 2 block.
     function mixColors(palette as Array<Number>) as Array<Number> {
-        var colors = new Array<Number>[palette.size() * 16];
+        var colors = new Array<Number>[palette.size() * 4];
         var used = {} as Dictionary<Number, Number>; // color => how often
         for (var i = 0; i < colors.size(); i++) {
-            var rgb = palette[i / 16];
-            var limit = DITHER[i % 16] * 85 + 42; // of 85 * 16
+            var rgb = palette[i / 4];
+            var limit = DITHER[i % 4] * 85 + 42; // of 85 * 4
             var color = 0;
             for (var shift = 16; shift >= 0; shift -= 8) {
                 var v = (rgb >> shift) & 0xFF;
                 var level = v / 85;
-                if ((v % 85) * 16 > limit) {
+                if ((v % 85) * 4 > limit) {
                     level++;
                 }
                 color |= (level * 85) << shift;
@@ -173,7 +201,7 @@ module Device {
         var end = (w / 2.0 + half + 0.5).toNumber(); // first one outside
         var top = (y * size) / h;
         var height = ((y + 1) * size) / h - top;
-        var stripTop = top - top % 4;
+        var stripTop = top - top % 2;
         var row = y * w;
         var work = 100 + (end - x) * 12;
 
