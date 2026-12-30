@@ -1,5 +1,4 @@
 import Toybox.Activity;
-import Toybox.Complications;
 import Toybox.Application.Storage;
 import Toybox.StringUtil;
 import Toybox.ActivityMonitor;
@@ -35,20 +34,10 @@ class PictureFaceView extends WatchUi.WatchFace {
     const DATE_FONT = Graphics.FONT_XTINY;
     const PILL_FONT = Graphics.FONT_XTINY;
 
-    const COLOR_HEART = 0xE8475F;
-    const COLOR_BATTERY_LOW = 0xE8472E;
-
     const CENTER = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
     const LEFT = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
 
-    // Palettes per part of the day:
-    // [background, gauge track, gauge fill / accent, main text, pill fill, pill text]
-    const THEMES = [
-        [0xF8D3B4, 0xFCE9DA, 0xE0703A, 0x5E2F18, 0xFFF6EE, 0x5E2F18], // morning: peach
-        [0xBEE3A1, 0xE4F3D6, 0x2E8B4E, 0x1D5A31, 0xF6FCEF, 0x1D5A31], // day: meadow
-        [0x6A4C8E, 0x8A70AC, 0xFFB46A, 0xFFF1E2, 0x523873, 0xFFF1E2], // evening: dusk
-        [0x15224F, 0x2C3D77, 0x8DB6FF, 0xE6EEFF, 0x24356D, 0xE6EEFF]  // night: navy
-    ];
+    // Entries of a palette, see Device.THEMES
     const T_BG = 0;
     const T_TRACK = 1;
     const T_ACCENT = 2;
@@ -56,7 +45,7 @@ class PictureFaceView extends WatchUi.WatchFace {
     const T_PILL = 4;
     const T_PILL_TEXT = 5;
 
-    // Sky backgrounds, same order as THEMES. They cover the whole screen.
+    // Sky backgrounds, same order as Device.THEMES. They cover the whole screen.
     const SKIES = [
         Rez.Drawables.Sky0,
         Rez.Drawables.Sky1,
@@ -64,7 +53,7 @@ class PictureFaceView extends WatchUi.WatchFace {
         Rez.Drawables.Sky3
     ];
 
-    // Time-of-day slots (indexes into THEMES and SKIES)
+    // Time-of-day slots (indexes into Device.THEMES and SKIES)
     const SLOT_MORNING = 0;
     const SLOT_DAY = 1;
     const SLOT_EVENING = 2;
@@ -73,6 +62,9 @@ class PictureFaceView extends WatchUi.WatchFace {
     // Picture by Body Battery: >= HIGH energetic, >= LOW okay, else tired.
     const MOOD_HIGH = 70;
     const MOOD_LOW = 35;
+
+    // All sizes below are for a 390 px screen; px() scales them to this one.
+    const DESIGN_W = 390;
 
     // Energy arc: from 10 o'clock counter-clockwise to 5 o'clock.
     const ARC_START = 150;
@@ -90,6 +82,9 @@ class PictureFaceView extends WatchUi.WatchFace {
     // Layout, computed in onLayout()
     private var _w as Number = 0;
     private var _h as Number = 0;
+    private var _arcW as Number = 0;
+    private var _pillH as Number = 0;
+    private var _picSize as Number = 0;
     private var _cx as Number = 0;
     private var _cy as Number = 0;
     private var _dateY as Number = 0;
@@ -116,19 +111,18 @@ class PictureFaceView extends WatchUi.WatchFace {
     // Custom (downloaded) picture: the one on screen is decoded once into
     // this bitmap, again only when the wanted picture, a download or the
     // background color changes.
-    private var _dlBitmap as Graphics.BufferedBitmapReference? = null;
+    private var _dlBitmap as Device.Photo? = null;
     private var _dlDirty as Boolean = true;
     private var _dlSlot as Number = -1;
     private var _dlWant as Number = -1;    // custom picture last asked for
     // Decoding in progress: spread over several updates, because decoding a
     // large picture in one go trips the watchdog ("code executed too long").
-    private var _dlWork as Graphics.BufferedBitmapReference? = null;
+    private var _dlWork as Device.Photo? = null;
     private var _dlBytes as ByteArray? = null;
-    private var _dlPalette as Array<Number> = [];
+    private var _dlBrushes as Device.Brushes? = null; // what Device.drawPhotoRow() draws with
     private var _dlW as Number = 0;
     private var _dlH as Number = 0;
     private var _dlRow as Number = 0;
-    const DECODE_ROWS = 16;
     private var _dlRebuildMinute as Number = -1; // minute of the last rebuild, see dropRecycledPhotos()
 
     // State
@@ -184,12 +178,20 @@ class PictureFaceView extends WatchUi.WatchFace {
         return fallback;
     }
 
+    // A size on the 390 px design in pixels of this screen (n >= 0).
+    private function px(n as Number) as Number {
+        return (n * _w + DESIGN_W / 2) / DESIGN_W;
+    }
+
     function onLayout(dc as Dc) as Void {
         _w = dc.getWidth();
         _h = dc.getHeight();
         _cx = _w / 2;
         _cy = _h / 2;
         var r = _cx;
+        _arcW = px(ARC_WIDTH);
+        _pillH = px(PILL_H);
+        _picSize = px(PictureList.SIZE);
 
         // Top: small date, then the big time. Both are placed by their
         // visible glyphs, not the (padded) font boxes.
@@ -201,30 +203,30 @@ class PictureFaceView extends WatchUi.WatchFace {
         var timeAsc = Graphics.getFontAscent(TIME_FONT);
         var timeDesc = Graphics.getFontDescent(TIME_FONT);
         var timeCap = (timeAsc * 0.74).toNumber();
-        var timeBaseline = dateBaseline + GAP_DATE_TIME + timeCap;
+        var timeBaseline = dateBaseline + px(GAP_DATE_TIME) + timeCap;
         _timeY = timeBaseline - (timeAsc - timeDesc) / 2;
 
         // Picture: lower left, its top just under the time.
-        var size = PictureList.SIZE;
+        var size = _picSize;
         _picCx = _cx - (_w * 0.075).toNumber();
-        _picY = timeBaseline + 8;
+        _picY = timeBaseline + px(8);
         _picX = _picCx - size / 2;
         _picR = size / 2;
 
         // Energy arc just outside the picture, inside the screen edge.
-        _arcR = r - ARC_WIDTH / 2 - 8;
+        _arcR = r - _arcW / 2 - px(8);
 
         // Pills: stacked down the right side, each pushed as far right as the
         // round screen allows at its height.
-        var first = timeBaseline + GAP_TIME_PILLS + PILL_H / 2;
+        var first = timeBaseline + px(GAP_TIME_PILLS) + _pillH / 2;
         _pillY = [0, 0, 0, 0, 0];
         _pillRight = [0, 0, 0, 0, 0];
         for (var i = 0; i < 5; i++) {
-            var y = first + i * (PILL_H + PILL_GAP);
-            var dy = (y - _cy).abs() + PILL_H / 2;
+            var y = first + i * (_pillH + px(PILL_GAP));
+            var dy = (y - _cy).abs() + _pillH / 2;
             var half = (dy < r) ? Math.sqrt(r * r - dy * dy).toNumber() : 0;
             _pillY[i] = y;
-            _pillRight[i] = _cx + half - 18;
+            _pillRight[i] = _cx + half - px(18);
         }
     }
 
@@ -246,7 +248,7 @@ class PictureFaceView extends WatchUi.WatchFace {
             return;
         }
 
-        var theme = THEMES[_slot] as Array<Number>;
+        var theme = Device.THEMES[_slot] as Array<Number>;
         dc.setColor(theme[T_BG], theme[T_BG]);
         dc.clear();
         drawSky(dc);
@@ -265,8 +267,13 @@ class PictureFaceView extends WatchUi.WatchFace {
             }
             // While a new photo is being decoded the previous one stays up;
             // right after a start there is none, so the photo is shown as it
-            // fills in. The standard picture is only for a missing photo.
-            bitmap = (_dlBitmap != null) ? _dlBitmap : _dlWork;
+            // fills in. The standard picture is only for a missing photo, and
+            // for low power mode, where an update comes once a minute and a
+            // half drawn photo would stay for minutes.
+            bitmap = _dlBitmap;
+            if (bitmap == null && !_lowPower) {
+                bitmap = _dlWork;
+            }
         }
         if (bitmap == null) {
             ensurePicture(key);
@@ -275,7 +282,7 @@ class PictureFaceView extends WatchUi.WatchFace {
         if (bitmap != null) {
             dc.drawBitmap(_picX, _picY, bitmap);
             // Soft ring around the round picture
-            dc.setPenWidth(4);
+            dc.setPenWidth(px(4));
             dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(_picCx, _picY + _picR, _picR + 1);
             dc.setPenWidth(1);
@@ -400,14 +407,14 @@ class PictureFaceView extends WatchUi.WatchFace {
     // ---- Downloaded picture (Phase 2 proof of concept) --------------------
 
     // Turns the stored JSON (w, h, 16-color palette, base64 4-bit pixels)
-    // into a round bitmap of PictureList.SIZE pixels. Each source pixel
-    // becomes a small block; runs of equal color are drawn as one rectangle.
-    // startDecode() prepares, decodeRows() draws DECODE_ROWS rows per update.
+    // into a round bitmap of _picSize pixels. startDecode() prepares,
+    // decodeRows() draws some rows per update, see Device.WORK_PER_UPDATE.
     private function startDecode(key as Number, bg as Number) as Void {
         _dlDirty = false;
         _dlSlot = _slot;
         _dlWork = null;
         _dlBytes = null;
+        _dlBrushes = null;
         _dlWant = key;
         var stored = Storage.getValue("c" + key);
         if (!(stored instanceof Dictionary)) {
@@ -432,17 +439,16 @@ class PictureFaceView extends WatchUi.WatchFace {
             return;
         }
 
-        var size = PictureList.SIZE;
-        var colors = [Graphics.COLOR_TRANSPARENT] as Array<Number>;
-        _dlPalette = [] as Array<Number>;
-        for (var i = 0; i < palette.size(); i++) {
-            colors.add(palette[i] as Number);
-            _dlPalette.add(palette[i] as Number);
-        }
-        var ref = Graphics.createBufferedBitmap({ :width => size, :height => size, :palette => colors });
+        // Free the download (6 KB) before the bitmaps are created.
+        stored = null;
+        data = null;
+
+        var brushes = Device.createBrushes(palette as Array<Number>, _picSize);
+        var ref = Device.createPhoto(_picSize, brushes);
         // Not cleared: a new bitmap starts as palette entry 0, transparent,
         // so the corners show the face background exactly.
         _dlWork = ref;
+        _dlBrushes = brushes;
         _dlBytes = bytes;
         _dlW = w;
         _dlH = h;
@@ -456,8 +462,8 @@ class PictureFaceView extends WatchUi.WatchFace {
         if (minute == _dlRebuildMinute) {
             return;
         }
-        var shownLost = isRecycled(_dlBitmap);
-        var workLost = isRecycled(_dlWork);
+        var shownLost = Device.isRecycled(_dlBitmap);
+        var workLost = Device.isRecycled(_dlWork);
         if (shownLost) {
             _dlBitmap = null;
         }
@@ -470,83 +476,37 @@ class PictureFaceView extends WatchUi.WatchFace {
         }
     }
 
-    private function isRecycled(ref as Graphics.BufferedBitmapReference?) as Boolean {
-        if (ref == null) {
-            return false;
-        }
-        var buffer = ref.get() as Graphics.BufferedBitmap?;
-        return buffer == null || !buffer.isCached();
-    }
-
     private function decodeRows() as Void {
         var ref = _dlWork;
         var bytes = _dlBytes;
-        if (ref == null || bytes == null) {
+        var brushes = _dlBrushes;
+        if (ref == null || bytes == null || brushes == null) {
             return;
         }
-        var w = _dlW;
-        var h = _dlH;
-        var size = PictureList.SIZE;
-        var palette = _dlPalette;
-        var buffer = ref.get() as Graphics.BufferedBitmap?;
+        var buffer = Device.photoBuffer(ref);
         if (buffer == null) {
             // Recycled while half drawn: start over on the next update.
             _dlWork = null;
             _dlBytes = null;
+            _dlBrushes = null;
             _dlDirty = true;
             return;
         }
         var bdc = buffer.getDc();
-        var r2 = (w * w) / 4.0;
-        var last = _dlRow + DECODE_ROWS;
-        if (last > h) {
-            last = h;
+        var work = (_dlRow == 0) ? Device.WORK_START : 0;
+        while (_dlRow < _dlH && work < Device.WORK_PER_UPDATE) {
+            work += Device.drawPhotoRow(bdc, _dlRow, _picSize, bytes, _dlW, _dlH, brushes);
+            _dlRow++;
         }
-        for (var y = _dlRow; y < last; y++) {
-            // Columns of this row whose block center lies inside the circle
-            var dy = y + 0.5 - h / 2.0;
-            var span = r2 - dy * dy;
-            if (span <= 0) {
-                continue;
-            }
-            var half = Math.sqrt(span);
-            var x0 = (w / 2.0 - half + 0.5).toNumber();
-            var x1 = (w / 2.0 + half - 0.5).toNumber();
-            if (x0 < 0) { x0 = 0; }
-            if (x1 > w - 1) { x1 = w - 1; }
-            var top = (y * size) / h;
-            var bottom = ((y + 1) * size) / h;
-            var runStart = x0;
-            var runColor = pixel(bytes, y * w + x0);
-            for (var x = x0 + 1; x <= x1 + 1; x++) {
-                var c = (x <= x1) ? pixel(bytes, y * w + x) : -1;
-                if (c != runColor) {
-                    if (runColor < palette.size()) {
-                        bdc.setColor(palette[runColor], Graphics.COLOR_TRANSPARENT);
-                        var left = (runStart * size) / w;
-                        var right = (x * size) / w;
-                        bdc.fillRectangle(left, top, right - left, bottom - top);
-                    }
-                    runStart = x;
-                    runColor = c;
-                }
-            }
-        }
-        _dlRow = last;
-        if (_dlRow >= h) {
+        if (_dlRow >= _dlH) {
             _dlBitmap = ref;
             _dlWork = null;
             _dlBytes = null;
+            _dlBrushes = null;
             // The standard picture isn't needed any more: free its memory.
             _bitmap = null;
             _loadedIndex = -1;
         }
-    }
-
-    // 4-bit palette index of pixel i (two pixels per byte, high nibble first).
-    private function pixel(bytes as ByteArray, i as Number) as Number {
-        var b = bytes[i / 2] as Number;
-        return (i % 2 == 0) ? (b >> 4) & 0x0F : b & 0x0F;
     }
 
     // ---- Data ------------------------------------------------------------
@@ -554,19 +514,9 @@ class PictureFaceView extends WatchUi.WatchFace {
     // Current Body Battery: the same value the watch's own widget shows
     // (complication), else the newest sample in the history that has a value.
     private function bodyBattery() as Number? {
-        if (Toybox has :Complications) {
-            try {
-                var c = Complications.getComplication(
-                    new Complications.Id(Complications.COMPLICATION_TYPE_BODY_BATTERY));
-                var v = c.value;
-                if (v instanceof Number) {
-                    return v;
-                } else if (v instanceof Float) {
-                    return v.toNumber();
-                }
-            } catch (e) {
-                // Not available on this watch: use the history.
-            }
+        var current = Device.bodyBattery();
+        if (current != null) {
+            return current;
         }
         if ((Toybox has :SensorHistory) && (SensorHistory has :getBodyBatteryHistory)) {
             var it = SensorHistory.getBodyBatteryHistory({ :period => 10 });
@@ -605,7 +555,7 @@ class PictureFaceView extends WatchUi.WatchFace {
     // ---- Drawing -----------------------------------------------------------
 
     private function drawEnergyArc(dc as Dc, theme as Array<Number>) as Void {
-        dc.setPenWidth(ARC_WIDTH);
+        dc.setPenWidth(_arcW);
         var start = ARC_START;
         var end = ARC_START + ARC_SPAN;
         dc.setColor(theme[T_TRACK], Graphics.COLOR_TRANSPARENT);
@@ -637,14 +587,14 @@ class PictureFaceView extends WatchUi.WatchFace {
         var rad = Math.toRadians(deg);
         var x = _cx + (_arcR * Math.cos(rad)).toNumber();
         var y = _cy - (_arcR * Math.sin(rad)).toNumber();
-        dc.fillCircle(x, y, ARC_WIDTH / 2);
+        dc.fillCircle(x, y, _arcW / 2);
     }
 
     private function drawPills(dc as Dc, theme as Array<Number>) as Void {
         var hr = heartRate();
         var low = _battery <= 15;
-        pill(dc, theme, 0, _batteryStr, :battery, low ? COLOR_BATTERY_LOW : theme[T_ACCENT]);
-        pill(dc, theme, 1, (hr != null) ? hr.toString() : "--", :heart, COLOR_HEART);
+        pill(dc, theme, 0, _batteryStr, :battery, low ? Device.COLOR_BATTERY_LOW : theme[T_ACCENT]);
+        pill(dc, theme, 1, (hr != null) ? hr.toString() : "--", :heart, Device.COLOR_HEART);
         pill(dc, theme, 2, _stepsStr, :steps, theme[T_ACCENT]);
         badge(dc, theme, 3);
     }
@@ -653,14 +603,16 @@ class PictureFaceView extends WatchUi.WatchFace {
     private function pill(dc as Dc, theme as Array<Number>, row as Number, text as String,
                           icon as Symbol, iconColor as Number) as Void {
         var textW = dc.getTextWidthInPixels(text, PILL_FONT);
-        var w = 14 + 22 + 6 + textW + 14;
+        var pad = px(14);
+        var iconW = px(22);
+        var w = pad + iconW + px(6) + textW + pad;
         var right = _pillRight[row];
         var x = right - w;
         var y = _pillY[row];
         dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(x, y - PILL_H / 2, w, PILL_H, PILL_H / 2);
+        dc.fillRoundedRectangle(x, y - _pillH / 2, w, _pillH, _pillH / 2);
 
-        var ix = x + 14 + 11;
+        var ix = x + pad + iconW / 2;
         dc.setColor(iconColor, Graphics.COLOR_TRANSPARENT);
         if (icon == :battery) {
             drawBatteryIcon(dc, ix, y);
@@ -671,60 +623,67 @@ class PictureFaceView extends WatchUi.WatchFace {
         }
 
         dc.setColor(theme[T_PILL_TEXT], Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + 14 + 22 + 6, y, PILL_FONT, text, LEFT);
+        dc.drawText(x + pad + iconW + px(6), y, PILL_FONT, text, LEFT);
     }
 
     // Round badge with a sun (day) or moon (night).
     private function badge(dc as Dc, theme as Array<Number>, row as Number) as Void {
-        var rad = PILL_H / 2 + 2;
+        var rad = _pillH / 2 + px(2);
         var x = _pillRight[row] - rad;
         var y = _pillY[row];
         dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, y, rad);
         dc.setColor(theme[T_ACCENT], Graphics.COLOR_TRANSPARENT);
         if (_slot == SLOT_NIGHT || _slot == SLOT_EVENING) {
-            dc.fillCircle(x, y, 9);
+            dc.fillCircle(x, y, px(9));
             dc.setColor(theme[T_PILL], Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x + 5, y - 4, 8);
+            dc.fillCircle(x + px(5), y - px(4), px(8));
         } else {
-            dc.fillCircle(x, y, 6);
-            dc.setPenWidth(2);
+            dc.fillCircle(x, y, px(6));
+            dc.setPenWidth(px(2));
+            var near = px(9);
+            var far = px(13);
             for (var i = 0; i < 8; i++) {
                 var a = Math.toRadians(i * 45);
                 var c = Math.cos(a);
                 var s = Math.sin(a);
-                dc.drawLine(x + (9 * c).toNumber(), y + (9 * s).toNumber(),
-                            x + (13 * c).toNumber(), y + (13 * s).toNumber());
+                dc.drawLine(x + (near * c).toNumber(), y + (near * s).toNumber(),
+                            x + (far * c).toNumber(), y + (far * s).toNumber());
             }
             dc.setPenWidth(1);
         }
     }
 
     private function drawBatteryIcon(dc as Dc, x as Number, y as Number) as Void {
-        var bx = x - 11;
-        var by = y - 6;
-        dc.setPenWidth(2);
-        dc.drawRoundedRectangle(bx, by, 19, 12, 3);
+        var w = px(19);
+        var h = px(12);
+        var line = px(2);
+        var bx = x - px(11);
+        var by = y - px(6);
+        dc.setPenWidth(line);
+        dc.drawRoundedRectangle(bx, by, w, h, px(3));
         dc.setPenWidth(1);
-        dc.fillRectangle(bx + 19, by + 4, 3, 4);
-        var fill = (15 * _battery) / 100;
-        if (fill < 2) {
-            fill = 2;
+        dc.fillRectangle(bx + w, by + px(4), px(3), px(4));
+        var fill = (px(15) * _battery) / 100;
+        if (fill < line) {
+            fill = line;
         }
-        dc.fillRectangle(bx + 2, by + 2, fill, 8);
+        dc.fillRectangle(bx + line, by + line, fill, px(8));
     }
 
     private function drawHeartIcon(dc as Dc, x as Number, y as Number) as Void {
-        dc.fillCircle(x - 5, y - 3, 5);
-        dc.fillCircle(x + 5, y - 3, 5);
-        dc.fillPolygon([[x - 10, y - 1], [x + 10, y - 1], [x, y + 9]]);
+        var r = px(5);
+        dc.fillCircle(x - r, y - px(3), r);
+        dc.fillCircle(x + r, y - px(3), r);
+        dc.fillPolygon([[x - 2 * r, y - px(1)], [x + 2 * r, y - px(1)], [x, y + px(9)]]);
     }
 
     private function drawStepsIcon(dc as Dc, x as Number, y as Number) as Void {
-        dc.fillEllipse(x - 5, y - 2, 4, 6);
-        dc.fillCircle(x - 5, y + 6, 2);
-        dc.fillEllipse(x + 5, y - 5, 4, 6);
-        dc.fillCircle(x + 5, y + 3, 2);
+        var d = px(5);
+        dc.fillEllipse(x - d, y - px(2), px(4), px(6));
+        dc.fillCircle(x - d, y + px(6), px(2));
+        dc.fillEllipse(x + d, y - px(5), px(4), px(6));
+        dc.fillCircle(x + d, y + px(3), px(2));
     }
 
     // ---- Sleep / wake --------------------------------------------------------

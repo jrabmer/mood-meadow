@@ -1,1 +1,13 @@
 project.manifest = manifest.xml
+
+# Shared code is in source/; what depends on the display and the Connect IQ
+# version (colors, buffered bitmaps, Body Battery) is in one Device module per
+# kind of watch.
+base.sourcePath = source
+fr165.sourcePath = source;source-amoled
+fr165m.sourcePath = source;source-amoled
+fr745.sourcePath = source;source-mip
+
+# resources-fr745/ replaces the full-screen skies and the pictures with
+# 240 x 240 versions in the watch's 64 colors (same resource ids).
+fr745.resourcePath = $(base.resourcePath);resources-fr745

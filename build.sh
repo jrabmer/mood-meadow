@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Build PictureFace for the Forerunner 165.
-#   ./build.sh            -> bin/PictureFace.prg (debug build for simulator / sideloading)
+# Build PictureFace.
+#   ./build.sh            -> bin/PictureFace.prg for the Forerunner 165 (debug build
+#                            for simulator / sideloading)
 #   ./build.sh release    -> optimized release build
+#   ./build.sh iq         -> bin/PictureFace.iq for the store, with every watch in manifest.xml
+#   DEVICE=fr745 ./build.sh [release]  -> bin/PictureFace-fr745.prg, same for fr165m
 # The built-in ("Standard") pictures are the defaults from assets/source/.
 # PICTURES=private ./build.sh uses your own pictures from assets/private/ instead.
 # Environment:
@@ -12,7 +15,7 @@ cd "$(dirname "$0")"
 
 KEY="${CIQ_KEY:-$HOME/.garmin-keys/developer_key.der}"
 MONKEYC="${MONKEYC:-monkeyc}"
-DEVICE="fr165"
+DEVICE="${DEVICE:-fr165}"
 
 if [[ ! -f "$KEY" ]]; then
     echo "Developer key not found at $KEY. Run tools/gen_key.sh or set CIQ_KEY." >&2
@@ -49,5 +52,14 @@ EXTRA=()
 if [[ "${1:-}" == "release" ]]; then
     EXTRA+=(-r)
 fi
-"$MONKEYC" -d "$DEVICE" -f monkey.jungle -o bin/PictureFace.prg -y "$KEY" -w "${EXTRA[@]}"
-echo "Built bin/PictureFace.prg"
+if [[ "${1:-}" == "iq" ]]; then
+    "$MONKEYC" -e -r -f monkey.jungle -o bin/PictureFace.iq -y "$KEY" -w
+    echo "Built bin/PictureFace.iq"
+    exit 0
+fi
+OUT="bin/PictureFace.prg"
+if [[ "$DEVICE" != "fr165" ]]; then
+    OUT="bin/PictureFace-$DEVICE.prg"
+fi
+"$MONKEYC" -d "$DEVICE" -f monkey.jungle -o "$OUT" -y "$KEY" -w "${EXTRA[@]}"
+echo "Built $OUT"
