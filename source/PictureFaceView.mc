@@ -252,8 +252,6 @@ class PictureFaceView extends WatchUi.WatchFace {
         drawSky(dc);
         dc.setAntiAlias(true);
 
-        drawEnergyArc(dc, theme);
-
         var bitmap = null;
         var key = moodIndex(clock.hour);
         if (_imageSet == 1) {
@@ -282,6 +280,10 @@ class PictureFaceView extends WatchUi.WatchFace {
             dc.drawCircle(_picCx, _picY + _picR, _picR + 1);
             dc.setPenWidth(1);
         }
+
+        // After the picture: the two overlap a little at the lower left, and
+        // the arc must stay fully visible.
+        drawEnergyArc(dc, theme);
 
         dc.setColor(theme[T_ACCENT], Graphics.COLOR_TRANSPARENT);
         dc.drawText(_cx, _dateY, DATE_FONT, _dateStr, CENTER);
