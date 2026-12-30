@@ -5,8 +5,8 @@ project.manifest = manifest.xml
 # kind of watch.
 base.sourcePath = source
 
-# App name and settings of the private beta. store.jungle replaces them (and the
-# manifest) for the public store app.
+# App name and settings of the private beta. The public store app has its own
+# complete jungle, store.jungle: change shared lines in both.
 base.resourcePath = resources;variants/beta
 fr165.sourcePath = source;source-amoled
 fr165m.sourcePath = source;source-amoled
