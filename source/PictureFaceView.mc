@@ -106,8 +106,6 @@ class PictureFaceView extends WatchUi.WatchFace {
     private var _dlBitmap as Graphics.BufferedBitmapReference? = null;
     private var _dlDirty as Boolean = true;
     private var _dlSlot as Number = -1;
-    private var _dlKey as Number = -1;     // custom picture in _dlBitmap
-    private var _dlWorkKey as Number = -1; // custom picture being decoded
     private var _dlWant as Number = -1;    // custom picture last asked for
     // Decoding in progress: spread over several updates, because decoding a
     // large picture in one go trips the watchdog ("code executed too long").
@@ -118,6 +116,7 @@ class PictureFaceView extends WatchUi.WatchFace {
     private var _dlH as Number = 0;
     private var _dlRow as Number = 0;
     const DECODE_ROWS = 16;
+    private var _dlRebuildMinute as Number = -1; // minute of the last rebuild, see dropRecycledPhotos()
 
     // State
     private var _lowPower as Boolean = false;
@@ -244,6 +243,7 @@ class PictureFaceView extends WatchUi.WatchFace {
         var bitmap = null;
         var key = moodIndex(clock.hour);
         if (_imageSet == 1) {
+            dropRecycledPhotos(clock.min);
             if (_dlDirty || _dlSlot != _slot || key != _dlWant) {
                 startDecode(key, theme[T_BG]);
             }
@@ -251,9 +251,10 @@ class PictureFaceView extends WatchUi.WatchFace {
                 decodeRows();
                 WatchUi.requestUpdate();
             }
-            if (_dlKey == key) {
-                bitmap = _dlBitmap;
-            }
+            // While a new photo is being decoded the previous one stays up;
+            // right after a start there is none, so the photo is shown as it
+            // fills in. The standard picture is only for a missing photo.
+            bitmap = (_dlBitmap != null) ? _dlBitmap : _dlWork;
         }
         if (bitmap == null) {
             ensurePicture(key);
@@ -376,12 +377,10 @@ class PictureFaceView extends WatchUi.WatchFace {
         _dlSlot = _slot;
         _dlWork = null;
         _dlBytes = null;
-        _dlWorkKey = -1;
         _dlWant = key;
         var stored = Storage.getValue("c" + key);
         if (!(stored instanceof Dictionary)) {
             _dlBitmap = null;
-            _dlKey = -1;
             return;
         }
         var w = stored.get("w");
@@ -391,7 +390,6 @@ class PictureFaceView extends WatchUi.WatchFace {
         if (!(w instanceof Number) || !(h instanceof Number) || !(palette instanceof Array)
                 || !(data instanceof String) || w <= 0 || h <= 0) {
             _dlBitmap = null;
-            _dlKey = -1;
             return;
         }
         var bytes = StringUtil.convertEncodedString(data, {
@@ -400,7 +398,6 @@ class PictureFaceView extends WatchUi.WatchFace {
         }) as ByteArray;
         if (bytes.size() * 2 < w * h) {
             _dlBitmap = null;
-            _dlKey = -1;
             return;
         }
 
@@ -419,7 +416,35 @@ class PictureFaceView extends WatchUi.WatchFace {
         _dlW = w;
         _dlH = h;
         _dlRow = 0;
-        _dlWorkKey = key;
+    }
+
+    // The system can recycle the memory of a decoded photo; it would then be
+    // drawn empty. Forget such a photo and decode it again. At most once a
+    // minute, so a watch short of graphics memory doesn't decode all the time.
+    private function dropRecycledPhotos(minute as Number) as Void {
+        if (minute == _dlRebuildMinute) {
+            return;
+        }
+        var shownLost = isRecycled(_dlBitmap);
+        var workLost = isRecycled(_dlWork);
+        if (shownLost) {
+            _dlBitmap = null;
+        }
+        if (workLost || (shownLost && _dlWork == null)) {
+            _dlDirty = true;
+        }
+        if (shownLost || workLost) {
+            System.println("photo memory recycled");
+            _dlRebuildMinute = minute;
+        }
+    }
+
+    private function isRecycled(ref as Graphics.BufferedBitmapReference?) as Boolean {
+        if (ref == null) {
+            return false;
+        }
+        var buffer = ref.get() as Graphics.BufferedBitmap?;
+        return buffer == null || !buffer.isCached();
     }
 
     private function decodeRows() as Void {
@@ -471,10 +496,11 @@ class PictureFaceView extends WatchUi.WatchFace {
         _dlRow = last;
         if (_dlRow >= h) {
             _dlBitmap = ref;
-            _dlKey = _dlWorkKey;
-            _dlWorkKey = -1;
             _dlWork = null;
             _dlBytes = null;
+            // The standard picture isn't needed any more: free its memory.
+            _bitmap = null;
+            _loadedIndex = -1;
         }
     }
 
