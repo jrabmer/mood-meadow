@@ -1,0 +1,8 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- 0 = standard (built-in) pictures, 1 = the picture set named in SetId. -->
+    <property id="ImageSet" type="number">0</property>
+    <!-- Picture server (server/app.py). Only contacted when ImageSet is 1 and SetId is not empty. -->
+    <property id="ServerUrl" type="string">https://pictures.example.com</property>
+    <!-- The code a friend was given: name of their picture set on the server. -->
+    <property id="SetId" type="string"></property>
+</properties>

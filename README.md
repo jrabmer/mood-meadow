@@ -21,6 +21,15 @@ DEVICE=fr745 ./build.sh             # -> bin/PictureFace-fr745.prg
 ./build.sh iq                       # -> bin/PictureFace.iq, all watches, for the store
 ```
 
+There are two apps with the same code, see `variants/`: the private beta "PictureFace" (default) and
+the public store app "Mood Meadow", which has its own app id, name and settings:
+
+```sh
+VARIANT=store ./build.sh iq         # -> bin/Store.iq, never contains private pictures
+```
+
+`store/listing.md` has the store texts, images and both app ids.
+
 Use `CIQ_KEY=/path/to/key.der ./build.sh` if your key is elsewhere.
 
 ## Watches
@@ -55,6 +64,8 @@ regenerates the resources and `source/PictureList.mc`. Only use images you own.
 `tools/make_placeholders.py` recreates the bundled placeholder pictures.
 
 ## Custom pictures from your own server
+
+(Private beta. In the store app the server address is built in and the set name is the "Picture code".)
 
 Set **Pictures** to **Custom (from server)** in the watch face settings and
 enter your **Picture server URL** and **Picture set name**. The watch then

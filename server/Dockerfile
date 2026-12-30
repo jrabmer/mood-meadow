@@ -7,10 +7,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY *.py ./
+COPY *.py privacy.html ./
 
 # Picture sets: mount a folder with one subfolder per set (see app.py).
-# ADMIN_PASSWORD turns on the upload page at /admin (set it on the server).
+# ADMIN_PASSWORD turns on the upload page at /admin, PRIVACY_CONTACT the privacy
+# policy at /privacy (set them on the server).
 ENV IMAGES_DIR=/images \
     PICTURE_SIZE=96
 VOLUME ["/images"]

@@ -1,0 +1,4 @@
+# The public store app: used on top of monkey.jungle by "VARIANT=store ./build.sh".
+project.manifest = manifest-store.xml
+base.resourcePath = resources;variants/store
+fr745.resourcePath = resources;variants/store;resources-fr745

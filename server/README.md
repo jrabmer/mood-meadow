@@ -47,7 +47,26 @@ The page writes into the pictures folder, so mount it **read-write** (no
 Uploads up to 25 MB (`MAX_UPLOAD_MB`), JPEG, PNG, WebP, GIF or BMP. iPhone
 HEIC photos are not supported: export them as JPEG first.
 
+## Privacy policy
+
+The public store app needs a privacy policy at a public address. Set
+`PRIVACY_CONTACT` to the name and email address of the person responsible, and
+`privacy.html` is served at `https://your-domain/privacy`. Without it the page
+answers 404. The policy promises that pictures are really gone 30 days after
+someone asks: empty `<images>/.trash/` by then. It also says that IP addresses
+aren't logged, so keep access logs off in the reverse proxy.
+
+## What must be reachable from outside
+
+Only `/sets/`, `/privacy` and `/health`. Keep `/admin` inside your own network.
+Don't keep a set with photos under a name that can be guessed, such as
+`default`.
+
 ## Watch settings (Connect IQ app on the phone)
+
+These are the settings of the private beta. The public store app has the
+server's address built in, and calls the set name "Picture code".
+
 
 - **Pictures:** Custom (from server)
 - **Picture server URL:** `https://your-domain` (no trailing path)

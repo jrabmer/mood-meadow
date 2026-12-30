@@ -30,18 +30,31 @@ class PictureFaceApp extends Application.AppBase {
     function onStop(state as Dictionary?) as Void {
     }
 
-    // <ServerUrl>/sets/<SetId>, or "" when no server is set.
+    // Phone keyboards like to add a space after the last word.
+    static function trimmed(value as Application.PropertyValueType?) as String {
+        if (!(value instanceof String)) {
+            return "";
+        }
+        var text = value as String;
+        while (text.length() > 0 && text.substring(0, 1).equals(" ")) {
+            text = text.substring(1, text.length()) as String;
+        }
+        while (text.length() > 0 && text.substring(text.length() - 1, text.length()).equals(" ")) {
+            text = text.substring(0, text.length() - 1) as String;
+        }
+        return text;
+    }
+
+    // <ServerUrl>/sets/<SetId>, or "" when either is missing: then nothing
+    // is ever requested.
     static function setUrl() as String {
-        var url = Application.Properties.getValue("ServerUrl");
-        var id = Application.Properties.getValue("SetId");
-        if (!(url instanceof String) || url.length() == 0) {
+        var url = trimmed(Application.Properties.getValue("ServerUrl"));
+        var id = trimmed(Application.Properties.getValue("SetId"));
+        if (url.length() == 0 || id.length() == 0) {
             return "";
         }
         if (url.substring(url.length() - 1, url.length()).equals("/")) {
             url = url.substring(0, url.length() - 1) as String;
-        }
-        if (!(id instanceof String) || id.length() == 0) {
-            id = "default";
         }
         return url + "/sets/" + id;
     }
@@ -92,18 +105,22 @@ class PictureFaceApp extends Application.AppBase {
     // Result of the background download, delivered to the foreground.
     (:typecheck(disableBackgroundCheck))
     function onBackgroundData(data as Application.PersistableType) as Void {
-        var ok = false;
+        var stop = false;
         if (data instanceof Dictionary) {
             var done = data.get("done");
             if (done != null) {
                 Storage.setValue(KEY_SET, done as String);
                 Storage.setValue(KEY_STATUS, 200);
-                ok = true;
+                stop = true;
             } else {
-                Storage.setValue(KEY_STATUS, data.get("error") as Number);
+                var error = data.get("error");
+                Storage.setValue(KEY_STATUS, error as Number);
+                // 404: there is no such set. Asking again won't help until
+                // the settings change (or the face is started again).
+                stop = (error == 404);
             }
         }
-        if (ok) {
+        if (stop) {
             Background.deleteTemporalEvent();
         } else {
             // Phone offline, server down, ...: try again in 30 minutes.

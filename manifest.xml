@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+    <!-- The private beta. The public store app has its own id, see manifest-store.xml. -->
     <!-- minApiLevel: the oldest watch, fr745, has Connect IQ 3.3.1 (fr165 has 5.x).
          See connectIQVersion in ~/.Garmin/ConnectIQ/Devices/<id>/compiler.json. -->
     <iq:application id="d5d582092dca4cb091d43810185a55b3" type="watchface" name="@Strings.AppName" entry="PictureFaceApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.3.0">

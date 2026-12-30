@@ -4,10 +4,14 @@ project.manifest = manifest.xml
 # version (colors, buffered bitmaps, Body Battery) is in one Device module per
 # kind of watch.
 base.sourcePath = source
+
+# App name and settings of the private beta. store.jungle replaces them (and the
+# manifest) for the public store app.
+base.resourcePath = resources;variants/beta
 fr165.sourcePath = source;source-amoled
 fr165m.sourcePath = source;source-amoled
 fr745.sourcePath = source;source-mip
 
 # resources-fr745/ replaces the full-screen skies and the pictures with
 # 240 x 240 versions in the watch's 64 colors (same resource ids).
-fr745.resourcePath = $(base.resourcePath);resources-fr745
+fr745.resourcePath = resources;variants/beta;resources-fr745

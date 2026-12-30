@@ -5,6 +5,8 @@
 #   ./build.sh release    -> optimized release build
 #   ./build.sh iq         -> bin/PictureFace.iq for the store, with every watch in manifest.xml
 #   DEVICE=fr745 ./build.sh [release]  -> bin/PictureFace-fr745.prg, same for fr165m
+#   VARIANT=store ./build.sh [...]     -> the public store app instead of the private beta
+#                            (own app id, name and settings), in bin/Store*.prg / .iq
 # The built-in ("Standard") pictures are the defaults from assets/source/.
 # PICTURES=private ./build.sh uses your own pictures from assets/private/ instead.
 # Environment:
@@ -41,6 +43,20 @@ if [[ -z "${PYTHON:-}" ]]; then
     echo "Python 3 with Pillow is needed to prepare the pictures (or set PYTHON)." >&2
     exit 1
 fi
+VARIANT="${VARIANT:-beta}"
+JUNGLE="monkey.jungle"
+NAME="PictureFace"
+if [[ "$VARIANT" == "store" ]]; then
+    JUNGLE="monkey.jungle;store.jungle"
+    NAME="Store"
+    if [[ "${PICTURES:-}" == "private" ]]; then
+        echo "The public store app must not contain private pictures." >&2
+        exit 1
+    fi
+elif [[ "$VARIANT" != "beta" ]]; then
+    echo "VARIANT must be beta or store." >&2
+    exit 1
+fi
 PREP=()
 if [[ "${PICTURES:-}" == "private" ]]; then
     PREP+=(--private)
@@ -53,13 +69,13 @@ if [[ "${1:-}" == "release" ]]; then
     EXTRA+=(-r)
 fi
 if [[ "${1:-}" == "iq" ]]; then
-    "$MONKEYC" -e -r -f monkey.jungle -o bin/PictureFace.iq -y "$KEY" -w
-    echo "Built bin/PictureFace.iq"
+    "$MONKEYC" -e -r -f "$JUNGLE" -o "bin/$NAME.iq" -y "$KEY" -w
+    echo "Built bin/$NAME.iq"
     exit 0
 fi
-OUT="bin/PictureFace.prg"
+OUT="bin/$NAME.prg"
 if [[ "$DEVICE" != "fr165" ]]; then
-    OUT="bin/PictureFace-$DEVICE.prg"
+    OUT="bin/$NAME-$DEVICE.prg"
 fi
-"$MONKEYC" -d "$DEVICE" -f monkey.jungle -o "$OUT" -y "$KEY" -w "${EXTRA[@]}"
+"$MONKEYC" -d "$DEVICE" -f "$JUNGLE" -o "$OUT" -y "$KEY" -w "${EXTRA[@]}"
 echo "Built $OUT"

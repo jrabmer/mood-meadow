@@ -193,3 +193,8 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
 - Wear it for a day: pictures switch with Body Battery and at night.
 - Later: friends' watch models.
 - Standard (built-in) pictures are now always the default pictures from `assets/source/`; private photos come from the server (Custom). `PICTURES=private ./build.sh` still builds photos in from `assets/private/` (not in git) if ever wanted.
+
+- **Store release (2026-12-30):** the public app is "Mood Meadow" with its own app id, because a beta listing can't become public. Same code; `variants/` holds what differs (name, settings) and `store.jungle` / `manifest-store.xml` select it. Settings of the beta are unchanged, since removing a setting can reset the others on an update.
+  - The store app only contacts the picture server with "Personal" selected and a picture code entered. An unknown code (404) is not retried every 30 minutes any more.
+  - The release build has no test code (checked in the function list of `PictureFace-745-v2.iq`).
+  - Server: `/privacy` serves the privacy policy, client IP addresses are no longer logged.

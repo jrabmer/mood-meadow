@@ -1,0 +1,8 @@
+<strings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- The public name. Change it here, in store/listing.md and in server/privacy.html. -->
+    <string id="AppName">Mood Meadow</string>
+    <string id="ImageSetTitle">Pictures</string>
+    <string id="ImageSetStandard">Standard</string>
+    <string id="ImageSetCustom">Personal (needs a picture code)</string>
+    <string id="SetIdTitle">Picture code (leave empty if you have none)</string>
+</strings>

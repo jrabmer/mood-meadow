@@ -17,7 +17,6 @@ Forerunner 745 (the default pictures have their own drawings for it in
 assets/source-fr745/) goes to resources-fr745/drawables/, which replaces the first one
 in builds for that watch. Then these files are regenerated:
   * resources*/drawables/pictures.xml       <bitmap> entries
-  * resources/settings/settings.xml         the settings page
   * source/PictureList.mc                    resource ids
 
 Usage: python3 tools/prepare_images.py [--private] [--size 220] [--colors 128] [--shape circle]
@@ -198,26 +197,9 @@ def main() -> int:
     write_drawables(DRAWABLES, chosen, args.size, args.colors, args.shape, args.packing)
     write_drawables(DRAWABLES_745, chosen_745, args.size_745, None, args.shape, "default")
 
-    write(SETTINGS / "settings.xml", f"""<!-- {GENERATED} -->
-<settings {XSD}>
+    # Also from older versions: the settings page is in variants/ now.
+    (SETTINGS / "settings.xml").unlink(missing_ok=True)
 
-    <setting propertyKey="@Properties.ImageSet" title="@Strings.ImageSetTitle">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.ImageSetStandard</listEntry>
-            <listEntry value="1">@Strings.ImageSetCustom</listEntry>
-        </settingConfig>
-    </setting>
-
-    <setting propertyKey="@Properties.ServerUrl" title="@Strings.ServerUrlTitle">
-        <settingConfig type="alphaNumeric" />
-    </setting>
-
-    <setting propertyKey="@Properties.SetId" title="@Strings.SetIdTitle">
-        <settingConfig type="alphaNumeric" />
-    </setting>
-
-</settings>
-""")
     write(SOURCE / "PictureList.mc", f"""// {GENERATED}
 import Toybox.Lang;
 import Toybox.WatchUi;
