@@ -20,8 +20,8 @@ __pycache__/
 # Your own pictures and everything generated from them (tools/prepare_images.py,
 # run by build.sh) stay out of git.
 assets/private/
-resources/drawables/picture_*.png
-resources/drawables/pictures.xml
+resources*/drawables/picture_*.png
+resources*/drawables/pictures.xml
 resources/strings/picture_strings.xml
 resources/settings/settings.xml
 source/PictureList.mc
