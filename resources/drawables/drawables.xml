@@ -1,3 +1,8 @@
 <drawables xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
     <bitmap id="LauncherIcon" filename="launcher_icon.svg" dithering="none" />
+    <!-- Drawn by tools/make_sky.py -->
+    <bitmap id="Sky0" filename="sky_0.png" dithering="none" />
+    <bitmap id="Sky1" filename="sky_1.png" dithering="none" />
+    <bitmap id="Sky2" filename="sky_2.png" dithering="none" />
+    <bitmap id="Sky3" filename="sky_3.png" dithering="none" />
 </drawables>

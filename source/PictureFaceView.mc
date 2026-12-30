@@ -20,7 +20,8 @@ import Toybox.WatchUi;
 //     when Body Battery isn't available),
 //   * a column of stat "pills" down the right edge: battery, heart rate,
 //     steps, and a sun/moon badge for the part of the day.
-// The background color and palette follow the time of day.
+// The background (a pixel art sky, tools/make_sky.py) and the palette follow
+// the time of day.
 // Always-on (low power) mode leaves the screen dark.
 //
 // Memory rules (PLAN.md 1.6):
@@ -55,7 +56,15 @@ class PictureFaceView extends WatchUi.WatchFace {
     const T_PILL = 4;
     const T_PILL_TEXT = 5;
 
-    // Time-of-day slots (indexes into THEMES)
+    // Sky backgrounds, same order as THEMES. They cover the whole screen.
+    const SKIES = [
+        Rez.Drawables.Sky0,
+        Rez.Drawables.Sky1,
+        Rez.Drawables.Sky2,
+        Rez.Drawables.Sky3
+    ];
+
+    // Time-of-day slots (indexes into THEMES and SKIES)
     const SLOT_MORNING = 0;
     const SLOT_DAY = 1;
     const SLOT_EVENING = 2;
@@ -92,6 +101,10 @@ class PictureFaceView extends WatchUi.WatchFace {
     private var _arcR as Number = 0;
     private var _pillY as Array<Number> = [];
     private var _pillRight as Array<Number> = [];
+
+    // Sky background: only the one for the current part of the day is held.
+    private var _sky as Graphics.BitmapType? = null;
+    private var _skySlot as Number = -1;
 
     // Settings
     private var _imageSet as Number = 0;   // 0 = standard (built in), 1 = custom (downloaded)
@@ -236,6 +249,7 @@ class PictureFaceView extends WatchUi.WatchFace {
         var theme = THEMES[_slot] as Array<Number>;
         dc.setColor(theme[T_BG], theme[T_BG]);
         dc.clear();
+        drawSky(dc);
         dc.setAntiAlias(true);
 
         drawEnergyArc(dc, theme);
@@ -323,6 +337,21 @@ class PictureFaceView extends WatchUi.WatchFace {
             h = 12;
         }
         return h.toString() + ":" + min.format("%02d");
+    }
+
+    // ---- Background ------------------------------------------------------
+
+    // Loads a sky only when the part of the day changes.
+    private function drawSky(dc as Dc) as Void {
+        if (_sky == null || _skySlot != _slot) {
+            _sky = null; // release the old sky before loading the new one
+            _sky = WatchUi.loadResource(SKIES[_slot]) as Graphics.BitmapType;
+            _skySlot = _slot;
+        }
+        var sky = _sky;
+        if (sky != null) {
+            dc.drawBitmap(0, 0, sky);
+        }
     }
 
     // ---- Picture ---------------------------------------------------------
