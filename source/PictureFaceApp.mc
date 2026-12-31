@@ -57,6 +57,9 @@ class PictureFaceApp extends Application.AppBase {
         if (url.substring(url.length() - 1, url.length()).equals("/")) {
             url = url.substring(0, url.length() - 1) as String;
         }
+        if (url.find("://") == null) {
+            url = "https://" + url; // typed without it
+        }
         return url + "/sets/" + id;
     }
 

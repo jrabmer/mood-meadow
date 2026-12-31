@@ -1,4 +1,3 @@
-<!-- The picture server's address is not a setting here: it is fixed in properties.xml. -->
 <settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
     <setting propertyKey="@Properties.ImageSet" title="@Strings.ImageSetTitle">
@@ -6,6 +5,10 @@
             <listEntry value="0">@Strings.ImageSetStandard</listEntry>
             <listEntry value="1">@Strings.ImageSetCustom</listEntry>
         </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.ServerUrl" title="@Strings.ServerUrlTitle">
+        <settingConfig type="alphaNumeric" />
     </setting>
 
     <setting propertyKey="@Properties.SetId" title="@Strings.SetIdTitle">
