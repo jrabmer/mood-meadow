@@ -199,3 +199,4 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
   - License: MIT (`LICENSE`), mentioned in the privacy policy (`PRIVACY.md`).
   - The release build has no test code (checked in the function list of `PictureFace-745-v2.iq`).
   - Server: `/privacy` serves the privacy page of the server, client IP addresses are no longer logged.
+- **Night by sleep time (2026-12-31):** the night picture and night sky follow the sleep time set on the watch. The background process gets its start and end (`registerForSleepEvent` / `registerForWakeEvent`), which needs no new permission. `UserProfile.sleepTime` isn't used: on watches with a sleep schedule it can hold an old value. Without a recent report the night is 21:00 to 5:00.

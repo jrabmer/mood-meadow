@@ -8,7 +8,7 @@ Mood Meadow is a free watch face for Garmin watches, made by jrabmer, a private 
 
 ## On your watch
 
-The watch face reads your steps, heart rate, Body Battery and watch battery to show them. The last Body Battery value is saved on the watch, so that it can be shown right after a restart. None of this ever leaves the watch.
+The watch face reads your steps, heart rate, Body Battery and watch battery to show them. The last Body Battery value is saved on the watch, so that it can be shown right after a restart. The watch also tells the watch face when the sleep time you set begins and ends, and the last of these moments is saved on the watch, to show the night picture. None of this ever leaves the watch.
 
 ## If you use a picture server
 

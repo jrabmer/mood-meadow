@@ -41,7 +41,7 @@ MOOD_HINTS = {
     "energetic": "high",
     "okay": "medium",
     "tired": "low",
-    "night": "21:00 to 5:00",
+    "night": "sleep time",
 }
 # Pillow format name -> file extension to store the upload under.
 FORMAT_EXT = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "GIF": ".gif", "BMP": ".bmp", "MPO": ".jpg"}
@@ -241,7 +241,7 @@ def _admin_page(message: str) -> HTMLResponse:
   </form>
 </div>
 <p class="muted">The moods follow Body Battery (energetic high, okay medium, tired low);
-night is shown from 21:00 to 5:00. Previews show the picture as the watch gets it (96 &times; 96, 16 colors).
+night is shown during the sleep time set on the watch. Previews show the picture as the watch gets it (96 &times; 96, 16 colors).
 The watch only downloads a set again when the server URL or set name changes in its settings,
 so to send new pictures to a watch, upload them to a new set and switch the watch to that name.</p>
 {cards}""")

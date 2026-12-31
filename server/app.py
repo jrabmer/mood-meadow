@@ -120,7 +120,8 @@ def picture(
     set_id: Annotated[str, PathParam(description="The picture code from the watch face settings.",
                                      json_schema_extra={"pattern": SET_ID.pattern}, examples=["anna-1a2b3c4d5e6f"])],
     mood: Annotated[str, PathParam(description="`energetic`: Body Battery 70 or more, `okay`: 35 to 69, "
-                                   "`tired`: below 35, `night`: from 21:00 to 5:00.",
+                                   "`tired`: below 35, `night`: "
+                                   "during the sleep time set on the watch (21:00 to 5:00 if it reports none).",
                                    json_schema_extra={"enum": list(MOODS)})],
 ) -> dict:
     if not SET_ID.match(set_id) or mood not in MOODS:

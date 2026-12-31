@@ -36,7 +36,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "`energetic`: Body Battery 70 or more, `okay`: 35 to 69, `tired`: below 35, `night`: from 21:00 to 5:00.",
+              "description": "`energetic`: Body Battery 70 or more, `okay`: 35 to 69, `tired`: below 35, `night`: during the sleep time set on the watch (21:00 to 5:00 if it reports none).",
               "enum": [
                 "energetic",
                 "okay",
@@ -45,7 +45,7 @@
               ],
               "title": "Mood"
             },
-            "description": "`energetic`: Body Battery 70 or more, `okay`: 35 to 69, `tired`: below 35, `night`: from 21:00 to 5:00."
+            "description": "`energetic`: Body Battery 70 or more, `okay`: 35 to 69, `tired`: below 35, `night`: during the sleep time set on the watch (21:00 to 5:00 if it reports none)."
           }
         ],
         "responses": {

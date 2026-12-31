@@ -17,7 +17,7 @@ Upload at https://apps.garmin.com/developer/upload
 
 A calm, friendly watch face with a little creature that feels the way you do.
 
-Its picture follows your Body Battery: it beams when you are full of energy, looks content in between, and droops when you need a break. From 9 pm to 5 am it sleeps on its hill under the stars.
+Its picture follows your Body Battery: it beams when you are full of energy, looks content in between, and droops when you need a break. During the sleep times set on your watch it sleeps on its hill under the stars (from 9 pm to 5 am if your watch reports none).
 
 What you see:
 • Time and date, 12 or 24 hours as set on your watch
@@ -38,6 +38,7 @@ First release.
 ## Permissions, if asked
 
 - Sensor history and complications: Body Battery and heart rate, shown on the watch only.
+- Background: also notes when your sleep time begins and ends, to show the night picture. Stays on the watch.
 - Background and communications: download four pictures, once, from the picture server someone entered. Not used without one.
 
 ## Note for the reviewers

@@ -6,7 +6,7 @@ or assets/private/ (your own pictures, ignored by git) when --private is given.
 The face needs four, found by file name:
   * "energetic", "okay", "tired": shown during the day for high (70+),
     medium (35-69) and low (below 35) Body Battery,
-  * "night": shown from 21:00 to 5:00.
+  * "night": shown during the sleep time set on the watch.
 A missing one is replaced by another; other files are ignored.
 
 Each picture is center-cropped to a square, resized to --size pixels, cut to

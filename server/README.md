@@ -13,7 +13,7 @@ images/
     energetic.jpg   # high Body Battery
     okay.jpg        # medium
     tired.jpg       # low
-    night.jpg       # 21:00-5:00
+    night.jpg       # sleep time set on the watch
 ```
 
 Any common format works; the server crops, resizes and reduces colors itself

@@ -170,6 +170,11 @@ class PictureFaceView extends WatchUi.WatchFace {
         _dlDirty = true;
     }
 
+    // Called by the app when the sleep time set on the watch begins or ends.
+    function onSleepChange() as Void {
+        _lastMinute = -1;
+    }
+
     private function readNumber(key as String, fallback as Number) as Number {
         var value = Application.Properties.getValue(key);
         if (value instanceof Number) {
@@ -255,7 +260,7 @@ class PictureFaceView extends WatchUi.WatchFace {
         dc.setAntiAlias(true);
 
         var bitmap = null;
-        var key = moodIndex(clock.hour);
+        var key = moodIndex();
         if (_imageSet == 1) {
             dropRecycledPhotos(clock.min);
             if (_dlDirty || _dlSlot != _slot || key != _dlWant) {
@@ -304,7 +309,7 @@ class PictureFaceView extends WatchUi.WatchFace {
 
     private function refreshMinute(clock as System.ClockTime) as Void {
         _lastMinute = clock.min;
-        _slot = slotForHour(clock.hour);
+        _slot = slotNow(clock.hour);
         _is24Hour = System.getDeviceSettings().is24Hour;
         _timeStr = formatTime(clock.hour, clock.min);
 
@@ -365,22 +370,38 @@ class PictureFaceView extends WatchUi.WatchFace {
 
     // ---- Picture ---------------------------------------------------------
 
-    private function slotForHour(hour as Number) as Number {
-        if (hour >= 5 && hour < 10) {
+    private function slotNow(hour as Number) as Number {
+        if (isNight(hour)) {
+            return SLOT_NIGHT;
+        } else if (hour >= 5 && hour < 10) {
             return SLOT_MORNING;
         } else if (hour >= 10 && hour < 17) {
             return SLOT_DAY;
-        } else if (hour >= 17 && hour < 21) {
-            return SLOT_EVENING;
         }
-        return SLOT_NIGHT;
+        return SLOT_EVENING; // also when awake after midnight
     }
 
-    // Picture 0 energetic, 1 okay, 2 tired, 3 night: the night picture from
-    // 21:00 to 5:00, otherwise by Body Battery. Same order for the built-in
+    // Night is the sleep time set on the watch, which reports its start and end
+    // (UserProfile.sleepTime doesn't follow the sleep schedule on newer
+    // watches). Without a recent report, for example in the first night or on
+    // days without a schedule, it is from 21:00 to 5:00.
+    private function isNight(hour as Number) as Boolean {
+        var event = Storage.getValue(PictureFaceApp.KEY_SLEEP);
+        if (event instanceof Number) {
+            var asleep = event > 0;
+            var age = Time.now().value() - event.abs();
+            if (age >= 0 && age < (asleep ? 16 : 20) * 3600) {
+                return asleep;
+            }
+        }
+        return hour >= 21 || hour < 5;
+    }
+
+    // Picture 0 energetic, 1 okay, 2 tired, 3 night: the night picture at
+    // night, otherwise by Body Battery. Same order for the built-in
     // pictures (PictureList.IDS) and the downloaded ones ("c0".."c3").
-    private function moodIndex(hour as Number) as Number {
-        if (slotForHour(hour) == SLOT_NIGHT) {
+    private function moodIndex() as Number {
+        if (_slot == SLOT_NIGHT) {
             return 3;
         }
         if (_energy >= MOOD_HIGH) {

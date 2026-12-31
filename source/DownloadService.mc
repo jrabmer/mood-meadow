@@ -4,8 +4,10 @@ import Toybox.Background;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Time;
 
 // Downloads the custom picture set once (see PictureFaceApp.scheduleDownload).
+// It also notes when the sleep time set on the watch begins and ends.
 // Runs in the background process (64 KB limit). The four pictures are
 // fetched one after another and each is stored right away, so only one
 // picture (~6 KB of JSON) is in memory at a time and Background.exit()
@@ -36,6 +38,21 @@ class DownloadService extends System.ServiceDelegate {
         }
         _next = 0;
         fetch();
+    }
+
+    // The sleep and wake times set on the watch.
+    function onSleepTime() as Void {
+        saveSleep(1);
+    }
+
+    function onWakeTime() as Void {
+        saveSleep(-1);
+    }
+
+    // Saved here too, not only sent to the face, which may not be running.
+    private function saveSleep(sign as Number) as Void {
+        Storage.setValue(PictureFaceApp.KEY_SLEEP, sign * Time.now().value());
+        Background.exit({ "sleep" => sign });
     }
 
     private function fetch() as Void {

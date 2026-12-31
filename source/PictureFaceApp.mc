@@ -16,6 +16,9 @@ class PictureFaceApp extends Application.AppBase {
     // only downloaded again when the settings point somewhere else.
     static const KEY_SET = "cSet";
     static const KEY_STATUS = "cStatus"; // last result: 200, or the error code
+    // Last sleep event of the watch: its time (seconds) when the sleep time
+    // began, or minus its time when it ended.
+    static const KEY_SLEEP = "slp";
     const RETRY_SECONDS = 30 * 60;
     const RETRY_404_SECONDS = 6 * 60 * 60;
 
@@ -65,6 +68,7 @@ class PictureFaceApp extends Application.AppBase {
 
     (:typecheck(disableBackgroundCheck))
     function getInitialView() as [Views] or [Views, InputDelegates] {
+        registerSleepEvents();
         scheduleDownload();
         var view = new PictureFaceView();
         _view = view;
@@ -73,6 +77,24 @@ class PictureFaceApp extends Application.AppBase {
 
     function getServiceDelegate() as [System.ServiceDelegate] {
         return [ new DownloadService() ];
+    }
+
+    // The watch reports when the sleep time set on it begins and ends.
+    (:typecheck(disableBackgroundCheck))
+    function registerSleepEvents() as Void {
+        if (!(Toybox has :Background)) {
+            return;
+        }
+        try {
+            if (!Background.getSleepEventRegistered()) {
+                Background.registerForSleepEvent();
+            }
+            if (!Background.getWakeEventRegistered()) {
+                Background.registerForWakeEvent();
+            }
+        } catch (e) {
+            // Then the night is from 21:00 to 5:00.
+        }
     }
 
     // One download when "Custom" pictures are selected and the set on the
@@ -109,6 +131,15 @@ class PictureFaceApp extends Application.AppBase {
     // Result of the background download, delivered to the foreground.
     (:typecheck(disableBackgroundCheck))
     function onBackgroundData(data as Application.PersistableType) as Void {
+        if (data instanceof Dictionary && data.hasKey("sleep")) {
+            // Not a download: the sleep time began or ended.
+            var face = _view;
+            if (face != null) {
+                face.onSleepChange();
+            }
+            WatchUi.requestUpdate();
+            return;
+        }
         var retry = RETRY_SECONDS; // phone offline, server down, ...
         if (data instanceof Dictionary) {
             var done = data.get("done");
