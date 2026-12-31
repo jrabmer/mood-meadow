@@ -47,33 +47,40 @@ The page writes into the pictures folder, so mount it **read-write** (no
 Uploads up to 25 MB (`MAX_UPLOAD_MB`), JPEG, PNG, WebP, GIF or BMP. iPhone
 HEIC photos are not supported: export them as JPEG first.
 
-## Privacy policy
+## Your own implementation
 
-The public store app needs a privacy policy at a public address. Set
-`PRIVACY_CONTACT` to an email address for questions about people's data, and
-`privacy.html` is served at `https://your-domain/privacy`. Without it the page
-answers 404. The policy promises that pictures are really gone 30 days after
-someone asks: empty `<images>/.trash/` by then. It also says that IP addresses
-aren't logged, so keep access logs off in the reverse proxy.
+[openapi.json](openapi.json) describes what the watch face needs from a server:
+one GET request. Open it in any OpenAPI viewer, such as
+[editor.swagger.io](https://editor.swagger.io). It is made from `app.py`:
+
+```sh
+python3 server/export_openapi.py            # after changing the request in app.py
+python3 server/export_openapi.py --check    # is it up to date?
+```
+
+## Privacy page
+
+If other people use your server, tell them what it does with their data. Set
+`PRIVACY_CONTACT` to an email address, and `privacy.html` is served at
+`https://your-domain/privacy`. Without it the page answers 404. Read and adapt
+the text first: it is written for one particular server. It says that requests go through
+Cloudflare, that IP addresses aren't logged (so keep access logs off in the
+reverse proxy), and that pictures are really gone 30 days after someone asks
+(so empty `<images>/.trash/` by then).
 
 ## What must be reachable from outside
 
 Only `/sets/`, `/privacy` and `/health`. Keep `/admin` inside your own network.
-Don't keep photos in a set whose name can be guessed, such as `default`: that
-one holds the drawn pictures, also for Garmin's reviewers.
+Don't keep photos in a set whose name can be guessed, such as `default`.
 
 ## Watch settings (Connect IQ app on the phone)
 
-These are the settings of the private beta. The public store app has the
-server's address built in, and calls the set name "Picture code".
-
-
-- **Pictures:** Custom (from server)
-- **Picture server URL:** `https://your-domain` (no trailing path)
-- **Picture set name:** `default` (or your folder name)
+- **Pictures:** Custom
+- **Picture server address:** `https://your-domain`
+- **Picture code:** the folder name, for example `default`
 
 The watch downloads the four pictures once, shortly after the settings are
-saved, and again only if the URL or set name changes.
+saved, and again only if the address or the code changes.
 
 ## Local test without Docker
 

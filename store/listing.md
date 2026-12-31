@@ -11,7 +11,7 @@ Upload at https://apps.garmin.com/developer/upload
 | App icon | `store/icon_500.png` |
 | Hero image | `store/hero_1440x720.png` |
 | Screenshots | `store/screenshots/` |
-| Privacy policy | https://pictures.example.com/privacy (must be online first) |
+| Privacy policy | https://github.com/jrabmer/mood-meadow/blob/main/PRIVACY.md (the repo must be public first) |
 
 ## Description
 
@@ -29,7 +29,7 @@ On watches without a Body Battery value the arc shows the watch battery instead.
 
 No ads, no account, no tracking, and the source code is open. Your health data never leaves the watch.
 
-About the "Pictures" setting: leave it on Standard. "Personal" shows a private picture set and only works with a picture code that I give to friends. Without a code nothing is downloaded.
+Your own pictures (optional, for tinkerers): run a small picture server yourself, set "Pictures" to Custom and enter its address and your picture code. The server and its description are in the open source project: https://github.com/jrabmer/mood-meadow. Without a server the watch face connects to nothing.
 
 ## What's new (first version)
 
@@ -38,11 +38,11 @@ First release.
 ## Permissions, if asked
 
 - Sensor history and complications: Body Battery and heart rate, shown on the watch only.
-- Background and communications: download the four pictures of a picture code, once. Not used without a code.
+- Background and communications: download four pictures, once, from the picture server someone entered. Not used without one.
 
 ## Note for the reviewers
 
-Garmin asks that features aren't hidden from review. If there is a field for notes, give them the picture code `default`. That set on the server holds only the drawn default pictures (checked 2026-12-30). Keep it that way.
+Garmin asks that features aren't hidden from review. If there is a field for notes, give them the address of a server and the picture code of a set without photos. Don't write the address in this file.
 
 ## App ids
 

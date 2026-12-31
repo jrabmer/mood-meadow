@@ -1,0 +1,163 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mood Meadow picture server",
+    "description": "What a picture server must answer so that the Mood Meadow watch face can show\nyour own pictures. Any server that answers this one request works, also a\nplain web host with the JSON files stored under these paths.\n\n**In the watch face settings** (Connect IQ app on the phone): set *Pictures* to\n*Custom*, *Picture server address* to the address of the server (`https://example.com`,\na path such as `https://example.com/watch` is fine too) and *Picture code* to\nthe `set_id`.\n\n**What the watch does:** it requests the four pictures one after another, in the\norder `energetic`, `okay`, `tired`, `night`, and keeps them. It asks again only\nwhen the server or the code is changed in the settings. To show new\npictures, use a new code. If a picture is missing (404) it starts over after 6 hours,\nafter any other error after 30 minutes. All four must succeed.\n\n**Requirements:** HTTPS with a certificate that phones trust. No login, no\nheaders and no cookies are sent, so a `set_id` that is hard to guess is the\nonly protection the pictures have. Keep each response below about 8 KB.\n",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/sets/{set_id}/{mood}.json": {
+      "get": {
+        "summary": "One picture of a set",
+        "operationId": "getPicture",
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The picture code from the watch face settings.",
+              "examples": [
+                "anna-1a2b3c4d5e6f"
+              ],
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "title": "Set Id"
+            },
+            "description": "The picture code from the watch face settings."
+          },
+          {
+            "name": "mood",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`energetic`: Body Battery 70 or more, `okay`: 35 to 69, `tired`: below 35, `night`: from 21:00 to 5:00.",
+              "enum": [
+                "energetic",
+                "okay",
+                "tired",
+                "night"
+              ],
+              "title": "Mood"
+            },
+            "description": "`energetic`: Body Battery 70 or more, `okay`: 35 to 69, `tired`: below 35, `night`: from 21:00 to 5:00."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Picture"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such set or picture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Picture": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Changes when the picture changes, here the file's modification time. The watch face ignores it.",
+            "examples": [
+              1796987367
+            ]
+          },
+          "w": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "W",
+            "description": "Width in pixels. 96 is recommended.",
+            "examples": [
+              96
+            ]
+          },
+          "h": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "H",
+            "description": "Height in pixels, the same as `w`.",
+            "examples": [
+              96
+            ]
+          },
+          "palette": {
+            "items": {
+              "type": "integer",
+              "maximum": 16777215.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Palette",
+            "description": "The colors as decimal numbers: red * 65536 + green * 256 + blue.",
+            "examples": [
+              [
+                16503426,
+                12572645,
+                11195384,
+                10998255
+              ]
+            ]
+          },
+          "data": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "title": "Data",
+            "description": "Base64 (standard alphabet, with padding) of the pixels, row by row from the top left. Each pixel is a 4-bit index into `palette`, two pixels per byte, the left one in the high four bits. Rows are not padded. It holds at least `w * h / 2` bytes, rounded up: 4608 bytes for 96 x 96.",
+            "examples": [
+              "ABEiMw=="
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "w",
+          "h",
+          "palette",
+          "data"
+        ],
+        "title": "Picture",
+        "description": "One square picture with up to 16 colors. The watch enlarges it and cuts it to a circle."
+      },
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Problem",
+        "description": "The watch face only looks at the status code."
+      }
+    }
+  }
+}

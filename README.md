@@ -65,12 +65,19 @@ regenerates the resources and `source/PictureList.mc`. Only use images you own.
 
 ## Custom pictures from your own server
 
-(Private beta. In the store app the server address is built in and the set name is the "Picture code".)
+Anyone can run a picture server for the watch face. No server is built into the app.
 
-Set **Pictures** to **Custom (from server)** in the watch face settings and
-enter your **Picture server URL** and **Picture set name**. The watch then
-downloads four pictures (energetic, okay, tired, night) once and keeps them.
-See [server/README.md](server/README.md) for the FastAPI server and Dockerfile.
+1. Run the one in [server/](server/README.md) (FastAPI, with a Dockerfile), or write your own:
+   [server/openapi.json](server/openapi.json) describes the one request it must answer. A plain web
+   host with ready-made JSON files is enough.
+2. In the watch face settings (Connect IQ app on the phone) set **Pictures** to **Custom**, and enter
+   the **Picture server address** and the **Picture code**, which is the name of the picture set.
+
+The watch then downloads four pictures (energetic, okay, tired, night) once and keeps them. It must
+reach the server over HTTPS. In the private beta the settings are called "Picture server URL" and
+"Picture set name".
+
+What the watch face does with data is in [PRIVACY.md](PRIVACY.md).
 
 ## License
 

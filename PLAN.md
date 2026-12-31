@@ -188,14 +188,14 @@ Written in one go without a compiler; it compiled cleanly on the first build wit
   - Measured in the simulator's memory view (limit 91.9 KB): 42.7 KB in use; peak 46.9 KB with standard pictures and 63.0 KB when custom photos change, both including about 3 KB of test code. The version before peaked at about 82 KB in the evening and at night.
 
 ### Next steps (updated 2026-12-11)
-- Done: the picture server runs at https://pictures.example.com, with pictures mounted at `/images`. The image has curl and a Docker health check.
-- Watch: upload the new beta `.iq` (Pictures setting), then in the Connect IQ phone app set Pictures = Custom, server URL `https://pictures.example.com` and the private set name; confirm the download within ~5 minutes.
+- Done: the picture server runs, with pictures mounted at `/images`. The image has curl and a Docker health check.
+- Watch: upload the new beta `.iq` (Pictures setting), then in the Connect IQ phone app set Pictures = Custom, the server URL and the private set name; confirm the download within ~5 minutes.
 - Wear it for a day: pictures switch with Body Battery and at night.
 - Later: friends' watch models.
 - Standard (built-in) pictures are now always the default pictures from `assets/source/`; private photos come from the server (Custom). `PICTURES=private ./build.sh` still builds photos in from `assets/private/` (not in git) if ever wanted.
 
 - **Store release (2026-12-30):** the public app is "Mood Meadow" with its own app id, because a beta listing can't become public. Same code; `variants/` holds what differs (name, settings) and `store.jungle` / `manifest-store.xml` select it. Settings of the beta are unchanged, since removing a setting can reset the others on an update.
-  - The store app only contacts the picture server with "Personal" selected and a picture code entered. An unknown code (404) is retried every 6 hours instead of every 30 minutes. It isn't given up for good, because an unreachable server can also be reported as 404 (seen in the simulator).
-  - License: MIT (`LICENSE`), mentioned in the privacy policy.
+  - No picture server is built into the store app: people enter their own address and code. It contacts a server only with "Custom" selected and both filled in. `server/openapi.json` describes what a server must answer. An unknown code (404) is retried every 6 hours instead of every 30 minutes. It isn't given up for good, because an unreachable server can also be reported as 404 (seen in the simulator).
+  - License: MIT (`LICENSE`), mentioned in the privacy policy (`PRIVACY.md`).
   - The release build has no test code (checked in the function list of `PictureFace-745-v2.iq`).
-  - Server: `/privacy` serves the privacy policy, client IP addresses are no longer logged.
+  - Server: `/privacy` serves the privacy page of the server, client IP addresses are no longer logged.
