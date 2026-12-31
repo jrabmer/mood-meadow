@@ -1,4 +1,11 @@
-# The public store app: used on top of monkey.jungle by "VARIANT=store ./build.sh".
+# The public store app, built by "VARIANT=store ./build.sh". Complete on its own:
+# monkeyc doesn't let a second jungle replace the manifest of monkey.jungle.
+# Keep everything but the manifest and variants/store the same as in monkey.jungle.
 project.manifest = manifest-store.xml
+
+base.sourcePath = source
 base.resourcePath = resources;variants/store
+fr165.sourcePath = source;source-amoled
+fr165m.sourcePath = source;source-amoled
+fr745.sourcePath = source;source-mip
 fr745.resourcePath = resources;variants/store;resources-fr745

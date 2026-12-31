@@ -47,7 +47,7 @@ VARIANT="${VARIANT:-beta}"
 JUNGLE="monkey.jungle"
 NAME="PictureFace"
 if [[ "$VARIANT" == "store" ]]; then
-    JUNGLE="monkey.jungle;store.jungle"
+    JUNGLE="store.jungle"
     NAME="Store"
     if [[ "${PICTURES:-}" == "private" ]]; then
         echo "The public store app must not contain private pictures." >&2
