@@ -78,7 +78,7 @@ def root() -> str:
     return "PictureFace picture server\n"
 
 
-# Who is responsible for the public watch face, e.g. "Name, name@example.com".
+# Where to ask about the public watch face, e.g. "name@example.com".
 # Shown in the privacy policy, and set on the server so it stays out of git.
 PRIVACY_CONTACT = os.environ.get("PRIVACY_CONTACT", "").strip()
 

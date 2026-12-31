@@ -50,7 +50,7 @@ HEIC photos are not supported: export them as JPEG first.
 ## Privacy policy
 
 The public store app needs a privacy policy at a public address. Set
-`PRIVACY_CONTACT` to the name and email address of the person responsible, and
+`PRIVACY_CONTACT` to an email address for questions about people's data, and
 `privacy.html` is served at `https://your-domain/privacy`. Without it the page
 answers 404. The policy promises that pictures are really gone 30 days after
 someone asks: empty `<images>/.trash/` by then. It also says that IP addresses
